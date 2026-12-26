@@ -13,20 +13,22 @@ estimated_minutes: 27
 references:
   - title: "DeepMind — AlphaEvolve: A Gemini-powered coding agent for designing advanced algorithms"
     url: "https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Google DeepMind: AlphaEvolve impact (May 7, 2026)"
     url: "https://deepmind.google/blog/alphaevolve-impact/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
 ---
 
 ## Running Evolution as a Loop
 
 Most of the agentic loops we have examined follow a single-agent structure: one agent tries, observes, revises, and repeats. AlphaEvolve asks a different question. **What if we maintain many candidate solutions simultaneously and cross-pollinate or mutate the best ones?**
 
-AlphaEvolve, released by DeepMind in 2025, is an evolutionary loop that uses a Gemini model as a **mutation operator**. The results are striking: among over 50 tested open mathematical problems, roughly 20% received improved best-known solutions, and the system has been used internally at Google to optimize matrix-multiplication kernels for TPUs.
+DeepMind introduced AlphaEvolve in 2025. It uses a Gemini model as a **mutation operator**. The researchers tested more than 50 open mathematical problems. They reported matching the best known solution in roughly 75% of those cases and improving it in 20%. Both percentages refer to that set of problems.
+
+Other applications use different measures. A scheduling change in Borg recovered an average of 0.7% of Google's worldwide compute resources. A Gemini matrix kernel ran 23% faster, reducing total training time by 1%. A separate TPU design change involved checking that a revised matrix multiplication circuit preserved its function.
 
 ## Structure of the Evolutionary Loop
 
@@ -79,9 +81,9 @@ Classical genetic algorithms rely on random mutations. In complex code, random m
 | Comparison | Classical Evolutionary Algorithm | AlphaEvolve (LLM mutation) |
 |---|---|---|
 | Mutation method | Random bit/symbol changes | LLM generates semantically meaningful edits |
-| Rate of valid candidates | Low (many compile failures) | High (syntactically correct code) |
+| Validity checks | Depend on representation and mutation rules | Compile and test generated code |
 | Search direction | Blind | Informed by prior solution context |
-| Evaluations needed | Very many | Relatively fewer |
+| Evaluation cost | Number of candidates and cost per fitness test | Include generation and independent validation costs |
 | Applicable conditions | Simple, representable problems | Problems where mutations can be expressed in natural language |
 
 ## The Fitness Function: the Key That Closes the Loop
@@ -117,6 +119,6 @@ First, **evaluation cost is high**. Assessing hundreds to thousands of candidate
 
 Second, there is a **memory cost for maintaining the population**. Each candidate solution carries its full code, so large populations consume considerable storage and management overhead.
 
-LLM mutation can produce syntax errors, incorrect results, or slower code. Evaluate correctness before comparing performance. The evolutionary process can converge to a **local optimum**.
+LLM mutation can produce syntax errors, incorrect results, or slower code. Check new code in an isolated environment and verify correctness before comparing performance. The evolutionary process can converge to a **local optimum**.
 
 The next chapter goes one step further than AlphaEvolve. Instead of evolving algorithms or solutions, the agent modifies **its own scaffold code** — this is the Darwin Gödel Machine.

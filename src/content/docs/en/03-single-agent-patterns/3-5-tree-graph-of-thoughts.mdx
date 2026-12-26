@@ -1,11 +1,11 @@
 ---
 title: "Tree of Thoughts and Graph of Thoughts: Search-Based Loops"
-description: Learn how Tree of Thoughts (ToT) and Graph of Thoughts (GoT) structure the reasoning space as a tree or DAG and apply BFS/DFS search to find the optimal path.
+description: Learn how Tree of Thoughts (ToT) and Graph of Thoughts (GoT) structure the reasoning space as a tree or graph and apply BFS/DFS search to find the optimal path.
 sidebar:
   order: 5
 learning_objectives:
   - "Describe the BFS/DFS search structure of ToT and the role of the State Evaluator"
-  - "Understand the advantage GoT gains by extending the tree structure to a DAG"
+  - "Understand the advantage GoT gains by extending the tree structure to a graph"
   - "Cite verified performance numbers from the Game of 24 benchmark and explain the cost explosion problem"
 prerequisites:
   - "3-1-react"
@@ -13,13 +13,13 @@ estimated_minutes: 32
 references:
   - title: "Yao et al. — Tree of Thoughts: Deliberate Problem Solving with Large Language Models (arXiv:2305.10601)"
     url: "https://arxiv.org/abs/2305.10601"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Besta et al. — Graph of Thoughts: Solving Elaborate Problems with Large Language Models (arXiv:2308.09687)"
     url: "https://arxiv.org/abs/2308.09687"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## Beyond Linear Reasoning
@@ -33,24 +33,18 @@ Tree of Thoughts (ToT) and Graph of Thoughts (GoT) break this linearity by repre
 ToT (Yao et al., NeurIPS 2023) organizes the reasoning process as a **tree**. The root is the initial problem, each level represents one step of reasoning, and each node represents one possible "thought state" at that step.
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│               Tree of Thoughts Structure                     │
-│                                                              │
-│            [Problem: Make 24]                                │
-│            Using: 4, 8, 6, 2                                 │
-│                     │                                        │
-│       ┌─────────────┼─────────────┐                          │
-│       ▼             ▼             ▼                          │
-│   [4+8=12]      [4×2=8]      [8-4=4]                        │
-│   left: 6,2    left: 6,8    left: 6,2                       │
-│   eval: mid    eval: high   eval: low                        │
-│       │             │                                        │
-│  ┌────┴────┐   ┌────┴────┐                                   │
-│  ▼         ▼   ▼         ▼                                   │
-│[12×2=24] [12-2] [8×3=24] [8+6=14]                           │
-│ success!   ...  success!   ...                               │
-└──────────────────────────────────────────────────────────────┘
+Game of 24: use 4, 8, 6, 2 once each
+                         [4, 8, 6, 2]
+                         /          \
+                  [8 * 6 = 48]    [4 + 8 = 12]
+                  remaining 4, 2  remaining 6, 2
+                         ↓               ↓
+                   [4 - 2 = 2]    evaluate / expand
+                         ↓
+                   [48 / 2 = 24]
+                    verified solution
 ```
+
 
 ToT has two core components:
 
@@ -135,15 +129,15 @@ def tree_of_thoughts_bfs(
     return best.state
 ```
 
-## Graph of Thoughts: Extending the Tree to a DAG
+## Graph of Thoughts: Extending the Tree to a Graph
 
-The tree structure in ToT has one constraint: each node has exactly one parent. This means partial conclusions reached via different reasoning paths **cannot be merged (aggregated)**. GoT (Besta et al., AAAI 2024) removes this constraint by generalizing the reasoning graph to a **directed acyclic graph (DAG)**.
+The tree structure in ToT has one constraint: each node has exactly one parent. This means partial conclusions reached via different reasoning paths **cannot be merged (aggregated)**. GoT (Besta et al., AAAI 2024) removes this constraint by generalizing the reasoning graph to a **general directed graph**.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
 │          ToT vs. GoT: Structure Comparison                     │
 │                                                                │
-│  ToT (tree)              GoT (DAG)                             │
+│  ToT (tree)              GoT (graph)                             │
 │                                                                │
 │       A                      A                                 │
 │      / \                    / \                                │
@@ -156,6 +150,8 @@ The tree structure in ToT has one constraint: each node has exactly one parent. 
 │                           (merge of B+C)                      │
 └────────────────────────────────────────────────────────────────┘
 ```
+
+GoT supports arbitrary dependency graphs and feedback loops; a DAG is one implementation choice. The numerical gains below are from the paper's sorting experiments, not universal guarantees.
 
 In GoT, an **aggregate** operation can merge two or more partial solutions. This is a natural fit for divide-and-conquer tasks: independently sort partition A, independently sort partition B, then merge the two sorted lists — something the tree topology cannot express without redundant nodes.
 

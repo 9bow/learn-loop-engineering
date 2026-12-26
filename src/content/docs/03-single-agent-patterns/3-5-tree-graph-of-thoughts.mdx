@@ -5,7 +5,7 @@ sidebar:
   order: 5
 learning_objectives:
   - "ToT의 BFS/DFS 탐색 구조와 State Evaluator 역할을 설명할 수 있다"
-  - "GoT가 트리 구조를 DAG로 확장해 얻는 이점을 이해한다"
+  - "GoT가 트리 구조를 그래프로 확장해 얻는 이점을 이해한다"
   - "Game of 24 벤치마크에서의 검증된 성능 수치를 인용하고 비용 폭증 문제를 설명할 수 있다"
 prerequisites:
   - "3-1-react"
@@ -13,13 +13,13 @@ estimated_minutes: 32
 references:
   - title: "Yao et al. — Tree of Thoughts: Deliberate Problem Solving with Large Language Models (arXiv:2305.10601)"
     url: "https://arxiv.org/abs/2305.10601"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Besta et al. — Graph of Thoughts: Solving Elaborate Problems with Large Language Models (arXiv:2308.09687)"
     url: "https://arxiv.org/abs/2308.09687"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## 선형 사고를 넘어서
@@ -33,24 +33,18 @@ Tree of Thoughts(ToT)와 Graph of Thoughts(GoT)는 이 선형성을 깨고 추�
 ToT(Yao et al., NeurIPS 2023)는 추론 과정을 **트리**로 구성한다. 루트는 초기 문제, 각 레벨은 추론의 한 단계, 각 노드는 그 단계에서 가능한 하나의 "생각 상태(thought state)"다.
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│                   Tree of Thoughts 구조                       │
-│                                                              │
-│                  [문제: 24 만들기]                            │
-│                  4, 8, 6, 2 사용                              │
-│                        │                                    │
-│          ┌─────────────┼─────────────┐                      │
-│          ▼             ▼             ▼                       │
-│      [4+8=12]      [4×2=8]      [8-4=4]                     │
-│       남은: 6,2    남은: 6,8    남은: 6,2                     │
-│       평가: 중      평가: 높      평가: 낮                     │
-│          │             │                                     │
-│     ┌────┴────┐   ┌────┴────┐                               │
-│     ▼         ▼   ▼         ▼                               │
-│  [12×2=24] [12-2]  [8×3=24] [8+6=14]                       │
-│  성공!         ...  성공!     ...                             │
-└──────────────────────────────────────────────────────────────┘
+24 만들기: 4, 8, 6, 2를 각각 한 번 사용
+                         [4, 8, 6, 2]
+                         /          \
+                  [8 × 6 = 48]    [4 + 8 = 12]
+                   남은 수 4, 2    남은 수 6, 2
+                         ↓               ↓
+                   [4 - 2 = 2]      평가 / 확장
+                         ↓
+                   [48 / 2 = 24]
+                    검증된 해법
 ```
+
 
 ToT에는 두 가지 핵심 구성 요소가 있다.
 
@@ -135,15 +129,15 @@ def tree_of_thoughts_bfs(
     return best.state
 ```
 
-## Graph of Thoughts: 트리를 DAG로 확장
+## Graph of Thoughts: 트리를 그래프로 확장
 
-ToT의 트리 구조는 한 가지 제약이 있다. 각 노드는 정확히 하나의 부모를 가진다. 즉, 서로 다른 추론 경로에서 도달한 중간 결론을 **합칠(aggregate) 수 없다**. GoT(Besta et al., AAAI 2024)는 이 제약을 제거해 추론 그래프를 **유향 비순환 그래프(DAG)**로 일반화한다.
+ToT의 트리 구조는 한 가지 제약이 있다. 각 노드는 정확히 하나의 부모를 가진다. 즉, 서로 다른 추론 경로에서 도달한 중간 결론을 **합칠(aggregate) 수 없다**. GoT(Besta et al., AAAI 2024)는 이 제약을 제거해 추론 그래프를 **일반 유향 그래프**로 일반화한다.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
 │          ToT vs GoT 구조 비교                                   │
 │                                                                │
-│  ToT (트리)              GoT (DAG)                             │
+│  ToT (트리)              GoT (graph)                             │
 │                                                                │
 │       A                      A                                 │
 │      / \                    / \                                │
@@ -156,6 +150,8 @@ ToT의 트리 구조는 한 가지 제약이 있다. 각 노드는 정확히 하
 │                          (B+C의 합산)                          │
 └────────────────────────────────────────────────────────────────┘
 ```
+
+GoT는 임의의 의존 그래프와 피드백 루프를 지원한다. DAG는 구현 선택 중 하나다. 아래 수치는 논문의 정렬 실험 결과이며 일반적인 보장은 아니다.
 
 GoT에서는 두 개 이상의 부분 해(partial solution)를 **집계(aggregate)** 연산으로 합칠 수 있다. 긴 텍스트 정렬 문제에서 A부분 정렬 결과와 B부분 정렬 결과를 병합하는 것처럼, 독립적으로 처리된 결과를 통합하는 태스크에 자연스럽게 적합하다.
 

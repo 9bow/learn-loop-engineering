@@ -13,15 +13,15 @@
   },
   {
     "id": "q2",
-    "question": "Reason 단계에서 모델이 반환할 수 있는 두 가지 출력 유형은?",
+    "question": "2-1장의 예제에서 다음 행동을 구분하는 두 가지 정상적인 stop_reason 값은?",
     "options": [
       "tool_result 또는 end_loop",
-      "tool_calls 또는 end_turn",
+      "tool_use, end_turn",
       "action 또는 complete",
       "thought 또는 finish"
     ],
     "answer": 1,
-    "explanation": "챕터 2-1에서 Reason 단계 출력은 tool_calls(도구 호출 요청) 또는 end_turn(최종 답변)으로 분기됩니다."
+    "explanation": "tool_use이면 tool_calls에 담긴 요청을 확인합니다. end_turn이면 모델의 응답이 끝난 것이므로 과제 성공 여부를 따로 검사합니다. 토큰 한도 등 다른 중단 사유도 있을 수 있습니다."
   },
   {
     "id": "q3",

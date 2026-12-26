@@ -13,13 +13,16 @@ estimated_minutes: 28
 references:
   - title: "Wei et al. — Chain-of-Thought Prompting Elicits Reasoning in Large Language Models (arXiv:2201.11903)"
     url: "https://arxiv.org/abs/2201.11903"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Wang et al. — Self-Consistency Improves Chain of Thought Reasoning in Language Models (arXiv:2203.11171)"
     url: "https://arxiv.org/abs/2203.11171"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI: Reasoning best practices"
     url: "https://developers.openai.com/api/docs/guides/reasoning-best-practices"
     accessed: "2026-10-23"
+  - title: "Kojima et al. — Large Language Models are Zero-Shot Reasoners"
+    url: "https://arxiv.org/abs/2205.11916"
+    accessed: "2026-10-05"
 ---
 
 ## A Common Misconception: CoT Is Not a Loop
@@ -31,7 +34,7 @@ A **loop** is an external control structure spanning multiple model calls, tool 
 **Chain-of-Thought** is a technique that causes the model to generate intermediate reasoning steps in text *within a single generation request*, before committing to a final answer. The chain "A, therefore B, therefore C" is produced as a continuous token sequence in one generation — no external tool call, no new model invocation, no loop.
 
 ```text
-CoT Inside a Single Forward Pass
+CoT Inside a Single Response Generation
 ───────────────────────────────────────────────────────
 Input: "Solve the following math problem: ..."
 
@@ -92,6 +95,8 @@ Self-Consistency showed gains of +17.9% on GSM8K, +11.0% on SVAMP, and +12.2% on
 | Single CoT | 1 | Low | When speed matters |
 | Self-Consistency | K (e.g., 5–20) | High | When accuracy is critical |
 | Zero-shot CoT | 1 | Low | When no examples are available |
+
+A single response is generated token by token; it usually needs many decoding steps. A visible explanation is not a faithful readout of every internal computation. Reasoning models may expose only a summary. Follow the model documentation and log decisions, tool inputs, observations, and verifier results instead of requiring hidden reasoning. [OpenAI reasoning guidance](https://developers.openai.com/api/docs/guides/reasoning-best-practices) distinguishes reasoning models from models that benefit from explicit step-by-step prompting.
 
 ## Production CoT Considerations
 

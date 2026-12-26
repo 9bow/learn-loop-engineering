@@ -13,10 +13,10 @@ estimated_minutes: 32
 references:
   - title: "Andrej Karpathy / swyx — Software 3.0"
     url: "https://www.latent.space/p/s3"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Addy Osmani — Loop Engineering"
     url: "https://addyosmani.com/blog/loop-engineering/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "METR: Task-Completion Time Horizons"
     url: "https://metr.org/time-horizons/"
     accessed: "2026-10-23"
@@ -62,7 +62,7 @@ As Software 3.0 arrived, the developer's toolbox evolved too. These layers **acc
 └─────────────────────────────────────────────────────────────────┘
 
               ┌────────────────────────┐
-              │   Loop Engineering      │  ← Now (2025–)
+              │   Loop Engineering      │  ← 2026 discussion
               │  Harness + loop struct  │
               └──────────┬─────────────┘
                          │ absorbs / includes
@@ -85,13 +85,9 @@ Prompt engineering optimized individual model calls. Context engineering address
 
 ## Boris Cherny's Insight: Writing Loops Is the Job
 
-Boris Cherny, the lead of Claude Code, expressed this change most directly:
+In June 2026, Addy Osmani described how Boris Cherny of Claude Code shifted from repeatedly prompting agents himself to writing loops that assign them work.
 
-> "I no longer prompt Claude. I run loops and let it figure out what to do. My job is to write the loop."
-
-This sentence compresses the developer's role change in Software 3.0. The core competency becomes not crafting a single perfect prompt, but designing the **structure** in which agents can perform work autonomously.
-
-Addy Osmani named this "loop engineering." The person who designs loops rather than prompts, who builds harnesses rather than one-off scripts — this is the central engineer of the Software 3.0 era.
+In this view of loop engineering, developers decide how the system chooses the next task, which tools the agent can use, what evidence establishes completion and when a failed attempt should stop the loop.
 
 ## New Competencies for Loop Engineers
 

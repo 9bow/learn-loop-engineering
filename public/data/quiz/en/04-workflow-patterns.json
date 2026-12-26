@@ -63,13 +63,13 @@
     "id": "q6",
     "question": "In the Evaluator-Optimizer pattern, why are Generator and Evaluator separated into distinct calls?",
     "options": [
-      "Because the two roles require different models",
-      "To prevent the sycophantic critique problem that occurs when the same model generates and evaluates simultaneously",
-      "To reduce cost by half",
-      "To enable parallel execution"
+      "Different models are mandatory",
+      "To separate roles and reduce self-evaluation bias, while still validating the judge",
+      "To halve costs automatically",
+      "To guarantee parallel execution"
     ],
     "answer": 1,
-    "explanation": "Chapter 4-5 explains that when a model evaluates its own output, it tends to miss real problems due to sycophantic critique, so generation (Generator) and evaluation (Evaluator) are separated."
+    "explanation": "Separate calls can reduce role conflation but do not eliminate shared bias. Use a fixed rubric and external calibration."
   },
   {
     "id": "q7",
@@ -145,7 +145,7 @@
   },
   {
     "id": "q13",
-    "question": "Which of the following is NOT an element of the task spec the orchestrator sends to workers in the Orchestrator-Workers pattern?",
+    "question": "What additional task-spec field bounds worker resource use?",
     "options": [
       "Task type",
       "Input data",
@@ -153,6 +153,6 @@
       "Worker execution budget"
     ],
     "answer": 3,
-    "explanation": "Chapter 4-4 lists the elements of a task spec sent from the orchestrator to workers as task_id, type, input, and expected_output_schema. Worker execution budget is not included."
+    "explanation": "An explicit iteration, time, or cost budget bounds each worker, alongside goal, input, tools, and output schema."
   }
 ]

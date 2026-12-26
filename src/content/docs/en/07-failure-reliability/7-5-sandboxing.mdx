@@ -13,13 +13,22 @@ estimated_minutes: 34
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
+  - title: "Python — subprocess"
+    url: "https://docs.python.org/3/library/subprocess.html"
+    accessed: "2026-10-05"
+  - title: "Python — asyncio tasks"
+    url: "https://docs.python.org/3/library/asyncio-task.html"
+    accessed: "2026-10-05"
+  - title: "Docker — Engine security"
+    url: "https://docs.docker.com/engine/security/"
+    accessed: "2026-10-05"
 ---
 
 ## What Is Blast Radius?
@@ -51,7 +60,7 @@ Blast Radius Containment Goal
 
 Container isolation is a powerful mechanism for limiting blast radius: code runs in an environment separated from the host. The effective isolation level depends on the product, execution environment, and permission settings, however. Do not assume a particular agent always provides container isolation; verify the current product documentation and configuration.
 
-What container isolation provides:
+Controls to configure and verify (mounts, privileges, and network access can weaken isolation):
 
 - **Filesystem isolation**: changes inside the container do not affect the host
 - **Network isolation**: internet access restricted to an explicit allowlist
@@ -65,7 +74,7 @@ import subprocess
 def run_in_sandbox(code: str, timeout_seconds: int = 30) -> dict:
     """
     Run code in an isolated container.
-    If the timeout is exceeded, the container is forcibly terminated.
+    A timeout stops the Docker CLI child. The container may still be running.
     """
     result = subprocess.run(
         [
@@ -91,6 +100,8 @@ def run_in_sandbox(code: str, timeout_seconds: int = 30) -> dict:
     }
 ```
 
+This snippet illustrates launch options. A supervisor must record a unique container name or ID for each run, handle `subprocess.TimeoutExpired`, and verify that the matching container stopped and was removed. Killing the CLI alone may leave the container running.
+
 ## Three-Level Timeout Structure
 
 Sandboxing must be paired with **layered timeouts**. Without timeouts, a single hanging tool call can block the entire loop indefinitely.
@@ -108,9 +119,9 @@ Three-Level Timeout Hierarchy
   │  └──────────────────────────────────────────────────┘  │
   └────────────────────────────────────────────────────────┘
 
-  Timeouts fire from innermost to outermost.
-  Level 1 fires: only that tool is terminated.
-  Level 3 fires: entire sandbox is force-killed.
+  The earliest deadline applies first.
+  Level 1 requests cancellation and checks the tool outcome.
+  At level 3 the supervisor verifies sandbox shutdown.
 ```
 
 ```python
@@ -142,7 +153,7 @@ async def run_agent_loop(task):
         return {"error": f"Loop did not complete within {LOOP_TIMEOUT}s"}
 ```
 
-Each level is independent. When the per-tool timeout fires, only that tool is terminated and the loop continues. When the loop-wide timeout fires, the in-progress loop is stopped and a checkpoint is saved. The sandbox-wide timeout is the last resort — it force-kills everything.
+At the deadline, `asyncio.wait_for` requests cancellation of the coroutine. Check separately whether remote work or blocking calls stopped. A loop deadline should stop further work and trigger an explicit checkpoint policy. The example returns an error without saving a checkpoint. An independent supervisor should confirm sandbox shutdown.
 
 ## Principle of Least Privilege
 

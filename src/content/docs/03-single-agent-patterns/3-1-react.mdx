@@ -13,13 +13,13 @@ estimated_minutes: 30
 references:
   - title: "Yao et al. — ReAct: Synergizing Reasoning and Acting in Language Models (arXiv:2210.03629)"
     url: "https://arxiv.org/abs/2210.03629"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## 왜 추론과 행동을 교차해야 하는가
@@ -80,6 +80,8 @@ def react_loop(model, tools: dict, task: str, max_steps: int = 10) -> str:
             return response.text
 
         # 도구 호출을 순서대로 실행하고 관찰 결과 수집
+        if response.stop_reason != "tool_use" or not response.tool_calls:
+            raise RuntimeError(f"Unexpected stop: {response.stop_reason}")
         tool_calls = response.tool_calls
         messages.append({"role": "assistant", "content": response.content})
 
@@ -108,9 +110,12 @@ def search(query: str) -> str:
     # 실제 구현에서는 검색 API 호출
     return f"'{query}'에 대한 검색 결과..."
 
-def calculator(expression: str) -> str:
-    """수학 식을 계산합니다."""
-    return str(eval(expression))  # 실제 구현에서는 안전한 파서 사용
+def calculator(left: float, right: float) -> str:
+    """Multiply two bounded numbers without evaluating executable text."""
+    if any(type(x) not in (int, float) or not -10**9 <= x <= 10**9
+           for x in (left, right)):
+        raise ValueError("Expected two finite numbers between -10**9 and 10**9")
+    return str(left * right)
 
 
 result = react_loop(
@@ -126,16 +131,16 @@ ReAct 논문은 두 개의 멀티스텝 태스크 벤치마크에서 실력을 �
 
 | 벤치마크 | 비교 대상 | ReAct 향상 |
 |---------|-----------|-----------|
-| ALFWorld (가정 내 작업 에이전트) | 논문의 학습 기반 비교 방법 | **+34% absolute** |
-| WebShop (전자상거래 탐색) | 논문의 학습 기반 비교 방법 | **+10% absolute** |
+| ALFWorld (가정 내 작업 에이전트) | 모방학습 기준선 | **+34%p** |
+| WebShop (전자상거래 탐색) | 강화학습 기준선 | **+10%p** |
 
-ALFWorld에서의 +34%는 특히 주목할 만하다. 이 벤치마크는 텍스트 기반 가상 환경에서 "책상 위 책을 책장에 꽂아라"처럼 여러 단계가 필요한 지시를 수행한다. Thought 없이 Action만 반복하는 방식(행동 전용)보다, 추론과 행동을 교차하는 ReAct가 훨씬 강건하게 작동한다는 사실을 보여준다.
+ALFWorld에서는 텍스트 기반 가상 환경에서 "책상 위 책을 책장에 꽂아라"처럼 여러 단계가 필요한 지시를 수행한다. 표의 수치는 논문에서 각 기준선과 비교한 성공률의 절대 차이다. 행동만 사용하는 실험과의 차이는 따로 확인해야 한다.
 
 ## ReAct의 두 가지 핵심 약점
 
 ### 1. 컨텍스트 선형 증가
 
-ReAct 루프는 매 이터레이션마다 Thought + Action + Observation을 컨텍스트에 **누적**한다. 10스텝 루프라면 시작 시 컨텍스트의 10배가 될 수 있다. LLM의 셀프어텐션은 O(n²) 복잡도이므로, 컨텍스트가 길어질수록 레이턴시와 비용이 급격히 증가한다. 더 심각한 문제는 "중간에 묻히는(lost in the middle)" 현상으로, 오래된 관찰 결과가 주의(attention)를 받지 못하고 사라질 수 있다.
+각 단계의 행동과 관찰을 계속 추가하면 긴 도구 출력이 컨텍스트를 빠르게 채운다. 밀집 셀프 어텐션의 연산량은 토큰 수 n에 대해 O(n²)이지만, 실제 지연과 비용은 캐시와 구현, 가격 정책에도 달려 있다. 중간에 놓인 관찰을 활용하는 능력은 5-2장의 위치별 정확도 실험으로 확인할 수 있다.
 
 ### 2. 캐스케이딩 에러
 

@@ -13,10 +13,13 @@ estimated_minutes: 28
 references:
   - title: "Geoffrey Huntley — Ralph Wiggum as a software engineer"
     url: "https://ghuntley.com/ralph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Geoffrey Huntley — everything is a ralph loop"
     url: "https://ghuntley.com/loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
+  - title: "Claude Code — Run programmatically"
+    url: "https://code.claude.com/docs/en/headless"
+    accessed: "2026-12-26"
 ---
 
 ## 가장 단순한 루프
@@ -30,6 +33,18 @@ while :; do cat PROMPT.md | claude-code; done
 이것이 전부다. `while :` 는 무한 루프, `cat PROMPT.md | claude-code` 는 프롬프트 파일을 읽어 Claude Code에 파이프로 전달한다. 매 이터레이션마다 `PROMPT.md` 를 새로 읽기 때문에, 루프 도중 프롬프트를 편집하면 **다음 이터레이션부터 즉시 반영**된다.
 
 이 단순함 뒤에 정교한 원칙들이 있다.
+
+위 명령은 역사적 설명이며 현재 CLI 실행법이 아니다. 프롬프트가 `while :`를 종료시키지는 못한다. 외부 검증기와 반복 상한이 필요하다. 아래 예시는 `verify-task.sh`가 태스크의 수용 기준을 독립적으로 검사한다고 가정한다. 검증 실패 시 반복하고, 상한까지 완료하지 못하면 실패를 반환한다.
+
+```bash
+for iteration in $(seq 1 10); do
+  claude -p < PROMPT.md || exit 1
+  if ./verify-task.sh; then
+    exit 0
+  fi
+done
+exit 1
+```
 
 ## Ralph의 이름 — 단순함을 존중하라
 
@@ -84,11 +99,11 @@ PROMPT.md는 단순한 지시 한 줄이 아니다. 에이전트가 작업을 �
 
 ### 원칙 3: 스펙을 안정적 컨텍스트로
 
-`PROMPT.md`는 루프가 돌아가는 동안 **변경되지 않는 진실의 원천(source of truth)**이다. 에이전트가 코드를 수정하고, 파일을 생성하고, 테스트를 실행해도 `PROMPT.md`는 그대로다. 다음 이터레이션이 시작될 때 에이전트는 다시 명확한 목표를 확인한다. 이것이 5-5절에서 다룬 "신선 컨텍스트(fresh context)" 전략이다.
+한 번의 시도 안에서는 `PROMPT.md`를 안정적으로 유지하고, 시도 사이에서 의도적으로 수정하고 버전을 기록한다. 에이전트가 코드를 수정하고, 파일을 생성하고, 테스트를 실행해도 `PROMPT.md`는 그대로다. 다음 이터레이션이 시작될 때 에이전트는 다시 명확한 목표를 확인한다. 이것이 5-5절에서 다룬 "신선 컨텍스트(fresh context)" 전략이다.
 
 ### 원칙 4: 테스트가 백프레셔
 
-Ralph 루프에서 루프를 종료하는 신호는 **테스트 통과**다. PROMPT.md에 "npm test 통과"를 완료 조건으로 명시하면, 에이전트는 테스트가 통과할 때까지 코드를 수정한다. 테스트가 곧 루프의 종료 조건이 되는 것이다.
+테스트는 내부 루프에 피드백을 준다. 외부 루프는 셸 제어 흐름에서 성공을 확인하고 종료해야 멈춘다. 완료 지시만으로는 멈추지 않는다. 테스트는 기존 동작뿐 아니라 태스크의 수용 기준을 검사해야 한다.
 
 ```bash
 # 테스트를 백프레셔로 활용하는 PROMPT.md 끝부분 예시
@@ -100,7 +115,7 @@ Ralph 루프에서 루프를 종료하는 신호는 **테스트 통과**다. PRO
 
 ### 원칙 5: 컨텍스트 규율
 
-Ralph 루프는 각 이터레이션이 **깨끗한 컨텍스트**로 시작한다. 이전 이터레이션의 실패, 중간 결과, 내부 추론이 누적되지 않는다. `PROMPT.md`와 현재 코드베이스 상태만이 다음 이터레이션의 입력이다. 이것은 맥락 부패(context rot)를 자연스럽게 방지한다.
+Ralph 루프는 각 이터레이션이 **깨끗한 컨텍스트**로 시작한다. 이전 이터레이션의 실패, 중간 결과, 내부 추론이 누적되지 않는다. `PROMPT.md`와 현재 코드베이스 상태만이 다음 이터레이션의 입력이다. 누적된 대화 잡음을 줄일 수 있지만 오래된 파일과 반복 실수는 남을 수 있다. 검증된 진행 상황과 실패한 접근을 외부에 기록한다.
 
 ### 원칙 6: 모델이 아니라 프롬프트를 튜닝하라
 

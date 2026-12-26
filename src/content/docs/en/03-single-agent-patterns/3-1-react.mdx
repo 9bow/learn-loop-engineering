@@ -13,13 +13,13 @@ estimated_minutes: 30
 references:
   - title: "Yao et al. — ReAct: Synergizing Reasoning and Acting in Language Models (arXiv:2210.03629)"
     url: "https://arxiv.org/abs/2210.03629"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## Why Interleave Reasoning and Action?
@@ -80,6 +80,8 @@ def react_loop(model, tools: dict, task: str, max_steps: int = 10) -> str:
             return response.text
 
         # Execute tool calls in order and collect observations
+        if response.stop_reason != "tool_use" or not response.tool_calls:
+            raise RuntimeError(f"Unexpected stop: {response.stop_reason}")
         tool_calls = response.tool_calls
         messages.append({"role": "assistant", "content": response.content})
 
@@ -108,9 +110,12 @@ def search(query: str) -> str:
     # In a real implementation, call a search API
     return f"Search results for '{query}'..."
 
-def calculator(expression: str) -> str:
-    """Evaluate a mathematical expression."""
-    return str(eval(expression))  # Use a safe parser in production
+def calculator(left: float, right: float) -> str:
+    """Multiply two bounded numbers without evaluating executable text."""
+    if any(type(x) not in (int, float) or not -10**9 <= x <= 10**9
+           for x in (left, right)):
+        raise ValueError("Expected two finite numbers between -10**9 and 10**9")
+    return str(left * right)
 ```
 
 ## Performance: ALFWorld and WebShop Benchmarks
@@ -119,16 +124,16 @@ The ReAct paper demonstrated its strengths on two multi-step task benchmarks.
 
 | Benchmark | Baseline | ReAct Gain |
 |-----------|----------|-----------|
-| ALFWorld (household task agent) | learned baselines in the paper | **+34% absolute** |
-| WebShop (e-commerce navigation) | learned baselines in the paper | **+10% absolute** |
+| ALFWorld (household task agent) | Imitation learning | **+34 percentage points** |
+| WebShop (e-commerce navigation) | Reinforcement learning | **+10 percentage points** |
 
-The +34% on ALFWorld is particularly striking. That benchmark requires executing multi-step instructions such as "place the book on the desk into the bookshelf" inside a text-based virtual environment. The results show that interleaving reasoning and action is far more robust than cycling through actions without any Thought.
+ALFWorld asks an agent to follow multi-step instructions such as moving a book from a desk to a shelf in a text-based environment. Each gain is the absolute difference between success rates for the indicated comparison. The action-only experiment is a separate comparison.
 
 ## Two Core Weaknesses of ReAct
 
 ### 1. Linear Context Growth
 
-Every ReAct iteration **appends** a Thought, an Action, and an Observation to the context. A 10-step loop can consume ten times the initial context budget. Because LLM self-attention is O(n²) in complexity, latency and cost grow sharply as context lengthens. More critically, older observations can suffer from the "lost in the middle" phenomenon — they receive diminishing attention as they move further from the beginning or end of the context.
+Appending actions and observations can quickly fill the context when tool outputs are long. Dense self-attention requires O(n²) work for n tokens. Actual latency and cost also depend on caching, implementation and pricing. The position experiment in Chapter 5-2 tests whether the model can still use observations in the middle.
 
 ### 2. Cascading Errors
 

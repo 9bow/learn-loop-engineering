@@ -1,15 +1,15 @@
 [
   {
     "id": "q1",
-    "question": "What was the absolute performance improvement of ReAct (Yao et al., ICLR 2023) on ALFWorld compared to the reinforcement learning baseline?",
+    "question": "By how many percentage points did ReAct improve the ALFWorld success rate over the imitation learning baseline in the paper?",
     "options": [
-      "+10%",
-      "+20%",
-      "+34%",
-      "+50%"
+      "10 points",
+      "20 points",
+      "34 points",
+      "50 points"
     ],
     "answer": 2,
-    "explanation": "Chapter 3-1 states that ReAct achieved an absolute +34% improvement over the RL baseline on ALFWorld and +10% on WebShop."
+    "explanation": "The paper reports absolute gains of 34 percentage points over imitation learning on ALFWorld and 10 points over reinforcement learning on WebShop."
   },
   {
     "id": "q2",
@@ -76,12 +76,12 @@
     "question": "How is Graph of Thoughts (GoT) structurally different from Tree of Thoughts (ToT)?",
     "options": [
       "GoT uses DFS instead of BFS",
-      "GoT uses a DAG (directed acyclic graph) structure instead of a tree, allowing thoughts to be merged and recombined",
-      "GoT does not use a State Evaluator",
-      "GoT operates with a single LLM call"
+      "GoT permits general dependency graphs, merging and feedback loops",
+      "GoT has no evaluator",
+      "GoT requires one model call"
     ],
     "answer": 1,
-    "explanation": "Chapter 3-5 explains that GoT extends the tree structure of ToT into a DAG (Directed Acyclic Graph), enabling multiple thought paths to be merged and recombined."
+    "explanation": "GoT generalizes thoughts to arbitrary graphs. A DAG is possible, but not required; the paper also supports feedback loops."
   },
   {
     "id": "q8",

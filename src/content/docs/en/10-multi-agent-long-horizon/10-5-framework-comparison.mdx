@@ -13,16 +13,16 @@ estimated_minutes: 36
 references:
   - title: "LangGraph — Documentation"
     url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI Agents SDK — Documentation"
     url: "https://openai.github.io/openai-agents-python/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI — New tools for building agents (Agents SDK)"
     url: "https://openai.com/index/new-tools-for-building-agents/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI Agents SDK: Guardrails"
     url: "https://openai.github.io/openai-agents-python/guardrails/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "OpenAI Agents SDK: Sessions"
     url: "https://openai.github.io/openai-agents-python/sessions/"
     accessed: "2026-10-23"
@@ -31,7 +31,7 @@ references:
     accessed: "2026-10-23"
   - title: "Microsoft: AutoGen repository and successor guidance"
     url: "https://github.com/microsoft/autogen"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "CrewAI: Flows"
     url: "https://docs.crewai.com/en/concepts/flows"
     accessed: "2026-10-23"
@@ -40,20 +40,29 @@ references:
     accessed: "2026-10-23"
   - title: "LangGraph: Persistence"
     url: "https://docs.langchain.com/oss/python/langgraph/persistence"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
+  - title: "Microsoft — Migration from AutoGen"
+    url: "https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/"
+    accessed: "2026-12-26"
+  - title: "Microsoft — Agent Framework at Build 2026"
+    url: "https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-at-build-2026-announce/"
+    accessed: "2026-10-05"
+  - title: "Hugging Face — smolagents"
+    url: "https://huggingface.co/docs/smolagents/en/index"
+    accessed: "2026-10-05"
 ---
 
 ## Why Framework Choice Matters — and When to Be Cautious
 
 An agent framework is a tool. A good one makes hard tasks manageable; the wrong one means fighting the framework rather than building the product. As Anthropic's guidance puts it: start as simply as possible. Introducing a heavy framework for a loop that could be written directly adds abstraction layers that actually make debugging harder.
 
-This chapter compares five of the most widely used frameworks through the lens of their design philosophy.
+This chapter compares five frameworks and the current Microsoft migration path through the lens of their design philosophy.
 
 ## LangGraph: Agents as State Machines
 
 **Core paradigm**: Agent loops are modeled as **directed graphs**. Nodes represent LLM calls or tool executions; edges represent state transitions. **Conditional edges** allow branching to different nodes based on the agent's decisions.
 
-**State management**: A shared state object defined as a `TypedDict` flows through the entire graph. Each node behaves like a pure function that reads and updates the state. A configured checkpointer stores state at super-step boundaries. Design replay of parallel nodes and external side effects separately.
+**State management**: A schema such as a `TypedDict` defines the state. Nodes read state, return updates and may call external tools. A configured checkpointer saves state at superstep boundaries. Several nodes may run in one superstep. Design external actions to tolerate replay.
 
 **Interrupt mechanism**: LangGraph provides an `interrupt()` call that pauses graph execution at a specific node to await human approval. This is the concrete implementation of the human-in-the-loop pattern from chapter 6-5.
 
@@ -78,7 +87,7 @@ This chapter compares five of the most widely used frameworks through the lens o
 
 The SDK supports handoffs and manager-style orchestration with agents as tools. Choose whether the specialist takes over the conversation or returns a result to its manager.
 
-Sessions can persist conversation history, including with `SQLiteSession`. Human approval uses interruption and resumable run state. Neither feature is equivalent to a transaction across external services.
+Sessions such as `SQLiteSession` preserve conversation history. An approval interruption can be saved as a serialized `RunState` and resumed with the decision. Neither store automatically reverses an action in an external service.
 
 Guardrails can use ordinary code or another model. Parallel input guardrails can finish after the agent starts and uses tools. Use blocking input evaluation when execution must wait. Enforce sensitive tool authorization at the tool boundary.
 
@@ -90,11 +99,11 @@ Guardrails can use ordinary code or another model. Parallel input guardrails can
 
 **Best fit**: Business processes with clearly defined roles, configurations that need to be accessible to non-developers, use cases where the team metaphor maps naturally onto the domain.
 
-## AutoGen: Conversation-Based Multi-Agent Collaboration
+## AutoGen and Microsoft Agent Framework
 
 AutoGen is useful for studying message-based collaboration, but distinguish its API generations. The original `GroupChatManager` examples describe the older API. Later AgentChat sits on an event-driven Core layer with separate model and execution extensions.
 
-As of October 23, 2026, Microsoft's repository directs new projects to Microsoft Agent Framework and existing users to its migration guide. Treat AutoGen as an existing-system and historical comparison. For a new deployment, examine the successor's release and migration contract rather than selecting AutoGen from an old popularity ranking.
+Microsoft placed AutoGen in maintenance mode and subsequently archived the repository. As of December 26, 2026, the repository notice states that Microsoft no longer provides fixes, security updates, new features or support. Evaluate Microsoft Agent Framework for new projects. For an existing system, use the migration guide to compare message flow, tool permissions and state recovery.
 
 ## smolagents: CodeAct and Minimal Footprint
 
@@ -106,14 +115,14 @@ Developed by Hugging Face with lightweight design and minimal dependencies as co
 
 ## Framework Comparison Table
 
-Compare concrete mechanisms rather than assigning unsupported maturity grades. The following is a feature guide as of October 23, 2026.
+Compare control flow, persistence and review mechanisms. Check model-provider and storage support in the version you will deploy.
 
 | Framework | Control model | Persistence and review |
 |---|---|---|
 | LangGraph | Explicit state graph | Configured checkpointers and `interrupt()` |
-| Agents SDK | Handoffs or agents as tools | Sessions and approval interruptions |
-| CrewAI | Crews and event-driven Flows | Flow state and configured persistence |
-| AutoGen | AgentChat and event-driven Core | Existing-system support and migration review |
+| Agents SDK | Handoffs or agents as tools | Sessions for conversation history and RunState for approval and resume |
+| CrewAI | Crews with roles and tasks, event-driven Flows | Configured Flow persistence and human feedback |
+| AutoGen | AgentChat and event-driven Core | Archived project. Check the deployed version and migration path |
 | smolagents | CodeAgent or tool calls | Executor isolation and application state policy |
 
 Conversation memory, crash recovery, and external action deduplication are separate requirements. Test each one against the selected storage backend. An in-memory saver cannot recover data after its process disappears.

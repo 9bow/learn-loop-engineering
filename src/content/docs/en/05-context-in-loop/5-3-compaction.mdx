@@ -13,13 +13,13 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI — Unrolling the Codex agent loop"
     url: "https://openai.com/index/unrolling-the-codex-agent-loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic: How Claude Code works"
     url: "https://code.claude.com/docs/en/how-claude-code-works"
     accessed: "2026-10-23"
@@ -50,7 +50,7 @@ Two types of thresholds are typically used as triggers.
 └───────────────────────────────────────────────────────┘
 ```
 
-Compacting too early loses useful information. Compacting too late risks a context-limit error. Reserve tokens for the next tool result, model output, and summary. A 70–80% trigger is an example configuration, not a measured universal default. Choose it from the model limit and observed request sizes.
+Compacting too early loses useful information. Compacting too late risks a context-limit error. Reserve tokens for the next tool result, model output, and summary. A 70–80% trigger is an example configuration, not a measured universal default. Choose it from the model limit and observed request sizes. Measure the information lost and the latency added by compaction on representative tasks.
 
 ## Key Compression Techniques
 
@@ -128,7 +128,7 @@ Claude Code clears older tool outputs and summarizes conversation history as con
 
 For a custom loop, preserve complete tool-call and tool-result pairs. Cutting the last five messages can split a protocol exchange. Group messages into complete turns before choosing a boundary. Keep summaries at the original trust level. A summary of external content must not become a system instruction.
 
-Codex also manages context across long tasks. Do not assume that planning, execution, and evaluation each start with a clean context. Store goals, unfinished work, and source references outside the summary. Re-read current files and external state after resuming.
+OpenAI describes Codex appending tool results to the conversation and compacting the history as it grows. Do not assume that planning, execution, and evaluation each start with a clean context. Store goals, unfinished work, and source references outside the summary. Re-read current files and external state after resuming.
 
 ## The Trade-off Between Compaction and Information Loss
 

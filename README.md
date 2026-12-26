@@ -23,6 +23,8 @@ LLM 에이전트의 반복 루프(agentic loop)를 **설계·제어·검증·자
 | 11 | 자기개선 루프와 RL 프런티어 | 루프=MDP, DSPy, AlphaEvolve, Darwin Gödel Machine, GRPO/DeepSeek-R1 |
 | 12 | 실전: 루프 구축과 운영 | Claude Code/Codex, SWE-agent, Ralph, 스펙 주도, 패턴 선택, Software 3.0 |
 
+한국어판과 영어판은 각각 62개 장과 퀴즈 162문항으로 구성됩니다. [2026년 10월 5일 원고 검토 기록](docs/content-audit-2026-10-05.md)에는 당시의 목차와 문항 수, 장별 검토 근거가 남아 있습니다.
+
 ## 기술 스택
 
 - **Astro 7** + **Starlight** (문서 프레임워크)

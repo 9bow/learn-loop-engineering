@@ -13,10 +13,13 @@ estimated_minutes: 28
 references:
   - title: "Geoffrey Huntley — Ralph Wiggum as a software engineer"
     url: "https://ghuntley.com/ralph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Geoffrey Huntley — everything is a ralph loop"
     url: "https://ghuntley.com/loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
+  - title: "Claude Code — Run programmatically"
+    url: "https://code.claude.com/docs/en/headless"
+    accessed: "2026-12-26"
 ---
 
 ## The Simplest Possible Loop
@@ -30,6 +33,18 @@ while :; do cat PROMPT.md | claude-code; done
 That's it. `while :` is an infinite loop; `cat PROMPT.md | claude-code` reads the prompt file and pipes it into Claude Code. Because `PROMPT.md` is re-read at the start of every iteration, editing the prompt while the loop runs means **changes take effect from the very next iteration**.
 
 Behind this simplicity lies a set of precise principles.
+
+The command above is the historical illustration, not a current CLI recipe. A prompt cannot stop `while :`. Use an external checker and an iteration cap. The following example assumes `verify-task.sh` checks the task acceptance criteria independently; its failure keeps the loop running, and exhaustion returns failure.
+
+```bash
+for iteration in $(seq 1 10); do
+  claude -p < PROMPT.md || exit 1
+  if ./verify-task.sh; then
+    exit 0
+  fi
+done
+exit 1
+```
 
 ## The Name "Ralph" — Respect Simplicity
 
@@ -84,11 +99,11 @@ Add email validation to the login form.
 
 ### Principle 3: Spec as a Stable Context
 
-`PROMPT.md` is the **source of truth that does not change** while the loop runs. The agent modifies code, creates files, and runs tests — but `PROMPT.md` stays fixed. When the next iteration begins, the agent sees a clear objective again. This is the "fresh context" strategy from Section 5-5.
+Keep `PROMPT.md` stable within an attempt; revise and version it deliberately between attempts. The agent modifies code, creates files, and runs tests — but `PROMPT.md` stays fixed. When the next iteration begins, the agent sees a clear objective again. This is the "fresh context" strategy from Section 5-5.
 
 ### Principle 4: Tests as Backpressure
 
-In a Ralph loop, the signal that terminates the loop is **tests passing**. Specifying "npm test must pass" as a completion criterion in `PROMPT.md` makes the agent keep modifying code until the tests pass. Tests become the loop's termination condition.
+Tests provide feedback to the inner loop. The outer loop stops only if shell control flow checks success and exits; a completion instruction alone cannot stop it. Tests must cover the task acceptance criteria, not merely existing behavior.
 
 ```bash
 # Example completion criteria at the end of a PROMPT.md
@@ -100,7 +115,7 @@ If any test fails, fix the issue and rerun.
 
 ### Principle 5: Context Discipline
 
-Each Ralph loop iteration starts with a **clean context**. Previous iteration failures, intermediate results, and internal reasoning do not accumulate. Only `PROMPT.md` and the current state of the codebase are inputs to the next iteration. This naturally prevents context rot (맥락 부패).
+Each Ralph loop iteration starts with a **clean context**. Previous iteration failures, intermediate results, and internal reasoning do not accumulate. Only `PROMPT.md` and the current state of the codebase are inputs to the next iteration. This can reduce accumulated conversation noise, but stale files and repeated mistakes can persist. Store verified progress and failed approaches externally.
 
 ### Principle 6: Tune the Prompt, Not the Model
 

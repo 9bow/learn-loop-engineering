@@ -133,26 +133,26 @@
   },
   {
     "id": "q12",
-    "question": "What is a prerequisite for Human-in-the-Loop to work effectively?",
+    "question": "A node may run again after a human approval pause. Which design protects against duplicate external effects?",
     "options": [
       "A fast network connection",
-      "Guaranteed idempotency of actions",
+      "Make the external operation idempotent",
       "24-hour human monitoring",
       "Use of a specific framework (e.g., LangGraph)"
     ],
     "answer": 1,
-    "explanation": "Chapter 6-5 explains that for Human-in-the-Loop to intervene and resume mid-execution, idempotency — guaranteeing the same result if an already-executed action is re-executed — is a prerequisite."
+    "explanation": "Resuming an interrupted node can replay earlier steps. Use a stable operation ID to deduplicate repeated requests. Even operations placed after approval may be retried."
   },
   {
     "id": "q13",
-    "question": "What loop control mechanism do SWE-agent and Codex share?",
+    "question": "What useful verification principle do coding agents such as SWE-agent and Codex demonstrate?",
     "options": [
-      "LLM-as-Judge evaluation",
-      "A test-driven loop that uses test suite passage as the termination condition",
-      "Human approval gates",
-      "Self-Consistency voting"
+      "Rely only on self-grading",
+      "Use observed test results and task acceptance evidence",
+      "Publish automatically when tests pass",
+      "Always use majority voting"
     ],
     "answer": 1,
-    "explanation": "Chapter 6-4 states that both SWE-agent and Codex adopt a test-driven loop approach that uses test results as the deterministic termination condition."
+    "explanation": "Test results are evidence within the loop. They do not prove all correctness or define every product's mandatory stop behavior."
   }
 ]

@@ -13,10 +13,10 @@ estimated_minutes: 30
 references:
   - title: "METR — Measuring AI Ability to Complete Long Tasks"
     url: "https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "METR — Measuring AI ability to complete long tasks (arXiv:2503.14499)"
     url: "https://arxiv.org/abs/2503.14499"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "METR: Task-Completion Time Horizons, updated September 8, 2026"
     url: "https://metr.org/time-horizons/"
     accessed: "2026-12-26"
@@ -42,7 +42,7 @@ Human expert task duration -> predicted agent success curve
 
 The seven-month estimate describes the March 2025 historical fit, not a law or a current ranking. METR's September 8, 2026 page uses the expanded Time Horizon 1.1 suite. It warns that estimates above 16 human hours are unreliable with that suite.
 
-A time horizon measures task difficulty using human expert completion time. It does not measure unattended agent runtime. Task selection, human baselines, the harness, and uncertainty intervals affect interpretation. Compare models with the same dataset and methodology.
+The suite concentrates on software, machine learning and cybersecurity tasks. It cannot represent all workplace activities. Human task duration is a proxy for difficulty. Check the human baselines, harness and uncertainty intervals, and compare measurements made with the same dataset and method.
 
 ## The Mathematics of Compounding: p^n
 
@@ -84,7 +84,7 @@ The p^n example assumes independent steps, equal success probabilities, no recov
 - Insert verification checkpoints before important decisions to catch mistakes before they propagate.
 
 **Strategies to reduce n**:
-- Sub-agent partitioning: divide a long loop into multiple sub-agents, each with a small n.
+- Sub-agent partitioning: shorten each local context and verify boundaries. Splitting N required steps does not by itself change the all-steps probability p^N.
 - Efficient context: use JIT (Just-in-Time) retrieval to eliminate unnecessary exploration steps.
 - Upfront planning: find the optimal path before execution begins, reducing trial-and-error iterations.
 

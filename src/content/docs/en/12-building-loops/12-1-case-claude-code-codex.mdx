@@ -5,24 +5,27 @@ sidebar:
   order: 1
 learning_objectives:
   - "Explain Claude Code's tool loop and context management"
-  - "Describe Codex's plan-execute-verify-fix loop and how RL-based training shapes its runtime behavior"
+  - "Explain how Codex connects model responses and tool calls and identify local and cloud execution boundaries"
   - "Extract common principles from both systems and apply them to your own loop designs"
 prerequisites:
   - "2-5-minimal-agent-loop"
 estimated_minutes: 32
 references:
+  - title: "OpenAI: Introducing Codex (2025)"
+    url: "https://openai.com/index/introducing-codex/"
+    accessed: "2026-12-26"
   - title: "OpenAI — Unrolling the Codex agent loop"
     url: "https://openai.com/index/unrolling-the-codex-agent-loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Addy Osmani — Loop Engineering"
     url: "https://addyosmani.com/blog/loop-engineering/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic: How Claude Code works"
     url: "https://code.claude.com/docs/en/how-claude-code-works"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "Anthropic: Explore the context window"
     url: "https://code.claude.com/docs/en/context-window"
     accessed: "2026-10-23"
@@ -32,17 +35,17 @@ references:
   - title: "OpenAI: Sandbox"
     url: "https://learn.chatgpt.com/docs/sandboxing"
     accessed: "2026-10-23"
+  - title: "Claude Code — Checkpointing"
+    url: "https://code.claude.com/docs/en/checkpointing"
+    accessed: "2026-12-26"
+  - title: "OpenAI — Cloud"
+    url: "https://learn.chatgpt.com/docs/cloud"
+    accessed: "2026-12-26"
 ---
 
-## From Theory to Reality
+## Read Product Behavior as a Dated Case Study
 
-The preceding chapters covered loop structure, patterns, and failure modes at a conceptual level. Section 12 is about practice. We dissect how two coding agents used by millions of people every day — Anthropic's Claude Code and OpenAI's Codex — actually implement their loops. These two systems embody different design philosophies, yet each had to solve the same core problems.
-
-Recall Boris Cherny, the lead of Claude Code:
-
-> "I no longer prompt Claude. I run loops and let it figure out what to do. My job is to write the loop."
-
-That single sentence captures the philosophy of modern coding agents.
+The loop is the useful comparison unit: context → model decision → tool action → observation → next decision. Product settings and permissions determine where that loop runs.
 
 ## Claude Code: Context, Action, and Evaluation
 
@@ -62,7 +65,7 @@ Observe tool result <- authorize and execute tool
 
 ### File-based instructions
 
-`CLAUDE.md` stores project instructions. It is not a record of every completed action or a security boundary. Keep important rules there, and store task progress with links to the current files and evidence.
+`CLAUDE.md` stores project instructions. It is not a record of every completed action or a security boundary. Keep important rules there, and store task progress with links to the current files and evidence. Load skills and supporting resources when the task calls for them.
 
 ### Compaction and context lifetime
 
@@ -70,11 +73,11 @@ Claude Code clears old tool output and summarizes conversation history as needed
 
 ### Subagents and shared resources
 
-Subagents use separate context windows and return results to the caller. Context separation limits transcript growth. It does not itself isolate filesystem writes, network access, or credentials. Assign file ownership and enforce execution permissions separately.
+Subagents use separate context windows and return results to the caller. Context separation limits transcript growth. It does not itself isolate filesystem writes, network access, or credentials. Assign file ownership and enforce execution permissions separately. Verify reported claims against the changes and test results.
 
 ## OpenAI Codex: Plan-Execute-Verify-Fix
 
-The January 2026 Codex loop article describes repeated model inference and tool execution. The harness builds the prompt, sends it to the model, executes requested tools, and returns their results. A final assistant message ends that turn.
+The January 2026 Codex loop article describes repeated model calls through the Responses API. The harness sends instructions and task context, executes permitted tool calls, and appends their results to the conversation for the next decision. A final assistant message ends the turn.
 
 Plan-execute-evaluate-fix is a useful engineering pattern, not a mandatory four-state product machine. The model can revise the plan, investigate without editing, encounter a budget limit, or report a blocker. A final message alone does not prove that tests passed.
 
@@ -86,22 +89,25 @@ Goal -> inspect repository -> plan when needed
 
 ### Historical training claims
 
-The initial 2025 cloud product used codex-1. Treat that model name as release history, not the current product definition. Training a model to use tests does not replace a task-specific acceptance gate.
+The 2025 launch used codex-1, trained with reinforcement learning on real coding tasks. That history does not identify the model or training process for every current client. Even a model trained to use tests needs task-specific acceptance criteria and actual test results.
 
 ### Local and cloud execution
 
-Codex CLI works on a local repository. Hosted cloud environments provide another execution surface. Their filesystem, networking, secrets, and approval policies differ. A container reduces impact but does not cancel authorized external API effects or prevent every escape.
+Codex CLI can work on a local repository. In Cloud, a default environment, when available, allows a start without choosing a repository first. Enterprise workspaces use an accessible published environment. To reuse a setup, configure and verify the repositories and tools, then publish it. Check the actual filesystem, network, credentials and permissions rather than assuming a Legacy configuration carries over.
 
 Make sure that the requested checks actually ran. Separate task success from budget exhaustion, refusal, and infrastructure failure. Creating or submitting a pull request is a separate action governed by the user's request and permissions.
 
 ## Common Principles Across Both Systems
 
 | Design concern | Practical contract |
+
+Claude Code checkpoints can rewind tracked file edits. Files changed only by shell commands are outside that coverage. Rewinding a file or stopping a container does not undo an API request, database write or deployment.
 |---|---|
 | Completion | Separate model turn end from evidence of task success |
 | Context | Preserve goals, current state, and source references across summaries |
 | Isolation | Enforce filesystem, network, and credential boundaries |
 | Evaluation | Run relevant tests and inspect their actual results |
 | External actions | Apply authorization before the action, including publication |
+| Recovery | Identify resumable state and external effects requiring compensation |
 
 These are design requirements for a reliable loop. They do not imply identical internals across products or releases. The next chapter examines SWE-agent's ACI choices.

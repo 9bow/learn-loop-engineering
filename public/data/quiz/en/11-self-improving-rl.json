@@ -16,12 +16,12 @@
     "question": "What is the 'credit assignment problem' in an agentic loop?",
     "options": [
       "The problem of deciding who to bill for agent execution costs",
-      "The problem that, after 50 tool calls culminating in success, it is impossible to know which actions contributed to that success",
+      "The difficulty of assigning a final reward to individual actions across many tool calls",
       "The problem of distributing roles among multiple agents",
       "The problem of calculating the cost of model weight updates"
     ],
     "answer": 1,
-    "explanation": "Chapter 11-1 explains that the credit assignment problem arises when only a final reward is received at the end of a long loop — it becomes impossible to know which intermediate actions contributed to success, making learning difficult."
+    "explanation": "A final success signal after 50 calls gives limited evidence about which calls mattered. Intermediate evaluations and execution traces can help."
   },
   {
     "id": "q3",
@@ -40,12 +40,12 @@
     "question": "What does the DSPy Compiler do?",
     "options": [
       "It compiles Python code into machine code",
-      "It uses a small number of training examples and an evaluation metric to automatically search for and generate the optimal prompt for a given signature",
+      "Search for improvements to instructions or demonstrations using training examples and a metric",
       "It detects and fixes runtime errors",
       "It optimizes model inference speed"
     ],
     "answer": 1,
-    "explanation": "Chapter 11-2 explains that the DSPy compiler uses optimization algorithms such as BootstrapFewShot or MIPROv2 to automatically generate optimal few-shot examples and prompt instructions based on training data and evaluation metrics."
+    "explanation": "The selected optimizer determines what changes. Measure the result on held-out examples to see whether it generalizes."
   },
   {
     "id": "q5",
@@ -63,13 +63,13 @@
     "id": "q6",
     "question": "What result did AlphaEvolve achieve on publicly available math problems?",
     "options": [
-      "It improved the best-known solution for every problem",
-      "It improved the best-known solution in approximately 20% of runs",
-      "It fully automated math problem solving",
-      "It generally surpassed human mathematicians in performance"
+      "All problems improved",
+      "Best-known results improved on about 20% of the evaluated mathematical problems",
+      "All mathematics was automated",
+      "It surpassed every mathematician"
     ],
     "answer": 1,
-    "explanation": "Chapter 11-3 states that AlphaEvolve improved the best-known solution on publicly available math problems in approximately 20% of runs."
+    "explanation": "The denominator is evaluated mathematical problems, not executions or mutations."
   },
   {
     "id": "q7",
@@ -93,7 +93,7 @@
       "It removes benchmark evaluation"
     ],
     "answer": 1,
-    "explanation": "Eligible variants retain compilation and code-editing ability. Archive admission is not a safety proof or a requirement to beat the parent."
+    "explanation": "Variants that meet basic editing and compilation criteria can become stepping stones even with lower scores. The experiments used sandboxing and human oversight. Higher scores alone do not establish safety."
   },
   {
     "id": "q9",

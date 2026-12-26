@@ -1,7 +1,7 @@
 [
   {
     "id": "q1",
-    "question": "What is the computational complexity of LLM self-attention?",
+    "question": "What is the attention arithmetic complexity of standard dense self-attention?",
     "options": [
       "O(n)",
       "O(n log n)",
@@ -9,7 +9,7 @@
       "O(2ⁿ)"
     ],
     "answer": 2,
-    "explanation": "Chapter 5-1 states that the computational complexity of self-attention is O(n²), meaning that computation cost grows quadratically as context length increases."
+    "explanation": "Dense attention arithmetic is O(n²). FlashAttention can reduce auxiliary memory; sparse mechanisms and API pricing differ."
   },
   {
     "id": "q2",
@@ -37,7 +37,7 @@
   },
   {
     "id": "q4",
-    "question": "What does the U-shaped attention curve discovered in Liu et al.'s 'Lost in the Middle' study signify?",
+    "question": "What positional task-performance pattern did Lost in the Middle report?",
     "options": [
       "Information at the beginning and end of the context is well utilized, while the middle portion is relatively neglected",
       "Information in the middle portion of the context is utilized best",
@@ -45,19 +45,19 @@
       "Overall performance degrades uniformly as context length increases"
     ],
     "answer": 0,
-    "explanation": "Chapter 5-2 explains that Liu et al.'s study found a U-shaped pattern in which models concentrate attention on the beginning (system prompt) and end (recent content) of the context and relatively neglect the middle."
+    "explanation": "The studied models often performed best with relevant information near the beginning or end. This is task accuracy, not a universal measured attention-weight curve."
   },
   {
     "id": "q5",
-    "question": "What are the two positions in the context window where attention is most strongly concentrated?",
+    "question": "Which experiment tests how evidence position in the context affects accuracy?",
     "options": [
-      "Middle and end of context",
-      "Beginning and end of context (near recent tokens)",
-      "Beginning and middle of context",
-      "Wherever tool results are located"
+      "Run one prompt on the largest model",
+      "Move the same evidence between positions while keeping content and length constant, then compare accuracy",
+      "Add a tool only when evidence comes first",
+      "Increase the number of documents each time the evidence moves later"
     ],
     "answer": 1,
-    "explanation": "Chapter 5-2 states that according to the 'Lost in the Middle' study, models focus attention at the beginning (primacy effect) and end (recency effect) of the context while neglecting the middle."
+    "explanation": "Compare accuracy with the evidence at the start, middle and end. Hold other conditions constant and test the model you intend to deploy."
   },
   {
     "id": "q6",
@@ -109,15 +109,15 @@
   },
   {
     "id": "q10",
-    "question": "How does the Ralph technique address the context rot problem?",
+    "question": "How can a fresh context reduce noise across iterations?",
     "options": [
       "It uses a model with a larger context window",
-      "It discards the context at every iteration and starts fresh",
+      "Pass the verified task state and next goal instead of replaying the entire conversation",
       "It automatically compresses tool results",
       "It actively uses external vector memory"
     ],
     "answer": 1,
-    "explanation": "Chapter 5-5 explains that the Ralph technique uses the structure `while :; do cat PROMPT.md | claude-code; done`, so the context is completely reset at every iteration and contaminated context does not accumulate."
+    "explanation": "Each new process begins a separate conversation. Incorrect files and notes can persist, so verified state must be recorded and checked."
   },
   {
     "id": "q11",
@@ -148,11 +148,11 @@
     "question": "Why does a sub-agent have its own separate context window?",
     "options": [
       "To reduce costs",
-      "To isolate contaminated context so that it does not propagate between sub-agents",
+      "To focus each agent on relevant context and reduce the spread of irrelevant history",
       "To enable parallel execution",
       "For faster response times"
     ],
     "answer": 1,
-    "explanation": "Chapter 5-4 explains that because a sub-agent has its own context window, context rot or contamination in one agent does not propagate to other agents, providing an isolation effect."
+    "explanation": "Separate context windows can still exchange errors through shared files and returned summaries. Validate each result."
   }
 ]

@@ -1,10 +1,10 @@
 ---
-title: "Lost in the Middle: The U-Shaped Attention Curve"
-description: Empirical research on how LLMs use information in long contexts — and what the U-shaped attention curve means for loop design.
+title: "Lost in the Middle: The U-Shaped Accuracy Curve"
+description: Empirical research on how LLMs use information in long contexts — and what the U-shaped accuracy curve means for loop design.
 sidebar:
   order: 2
 learning_objectives:
-  - "Explain the U-shaped attention curve and why information in the middle position is vulnerable"
+  - "Explain the U-shaped accuracy curve and why information in the middle position is vulnerable"
   - "Identify the specific ways the middle-position blind spot manifests during loop execution"
   - "Apply context placement strategies that mitigate the middle blind spot"
 prerequisites:
@@ -13,10 +13,10 @@ estimated_minutes: 28
 references:
   - title: "Liu et al. — Lost in the Middle: How Language Models Use Long Contexts (arXiv:2307.03172)"
     url: "https://arxiv.org/abs/2307.03172"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## The Illusion That a Bigger Window Means Equal Access
@@ -27,7 +27,7 @@ The researchers designed a question-answering task where the correct answer was 
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
-│         Lost in the Middle: U-Shaped Attention Curve      │
+│         Lost in the Middle: U-Shaped Accuracy Curve      │
 │                                                          │
 │  Accuracy                                                │
 │  ▲                                                       │
@@ -45,9 +45,7 @@ The researchers designed a question-answering task where the correct answer was 
 
 ## Why Is the Middle Vulnerable?
 
-Due to the characteristics of the LLM attention mechanism, models tend to concentrate strongly on tokens **near the beginning** (system prompt, initial instructions) and on the **most recent tokens** (just before current generation). Tokens that fall between these two endpoints receive comparatively lower attention weights. The paper characterizes this as "the middle of the context window being ineffectively utilized."
-
-This is not a simple "the model forgets the middle" memory problem. It is a structural property: the attention weight distribution forms non-uniformly based on position in the sequence.
+The graph shows task accuracy as the relevant document moves through the context. Primacy and recency offer a possible explanation, but the effect varies by model, task and input format. To test it, move the same evidence to the start, middle and end while keeping the question and total length fixed. Compare accuracy on the intended model. These scores do not reveal its internal attention weights.
 
 ## How This Manifests in a Loop
 

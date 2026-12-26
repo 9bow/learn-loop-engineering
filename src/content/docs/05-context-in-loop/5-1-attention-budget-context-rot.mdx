@@ -13,20 +13,23 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — How we built our multi-agent research system"
     url: "https://www.anthropic.com/engineering/multi-agent-research-system"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
+  - title: "Dao et al. — FlashAttention"
+    url: "https://arxiv.org/abs/2205.14135"
+    accessed: "2026-12-26"
 ---
 
 ## 컨텍스트는 무한하지 않다
 
 에이전틱 루프가 진행될수록 컨텍스트 창은 점점 두꺼워진다. 관찰(observation), 도구 호출 결과, 모델의 중간 응답이 이터레이션마다 차곡차곡 쌓인다. 128k 토큰, 심지어 200k 토큰을 초과하는 컨텍스트 창을 지원하는 모델이 등장하면서 "컨텍스트가 늘어나도 괜찮다"는 막연한 안도감이 생겼다. 그러나 이 안도감은 위험하다.
 
-LLM의 핵심 메커니즘인 **셀프 어텐션(self-attention)**은 입력 토큰 수 n에 대해 **O(n²)** 의 계산 복잡도를 갖는다. 토큰 수가 두 배가 되면 어텐션 행렬 연산량은 네 배, 메모리 사용도 네 배에 달한다. 실제로 최신 모델들은 Flash Attention이나 희소 어텐션(sparse attention) 같은 기법으로 이를 상당 부분 완화하지만, 근본적인 이차 스케일링 특성은 변하지 않는다. 그리고 계산 비용보다 더 중요한 문제가 있다. 컨텍스트가 길어진다고 해서 모델이 그 안의 모든 정보를 **똑같이 잘 활용**하지는 않는다는 점이다.
+표준 밀집 셀프 어텐션의 연산량은 입력 토큰 n에 대해 O(n²)다. FlashAttention은 전체 어텐션 행렬을 저장하지 않아 보조 메모리를 선형으로 줄일 수 있고, 희소 어텐션은 계산하는 토큰 쌍을 바꾼다. 따라서 API 지연과 비용을 밀집 어텐션 공식만으로 바로 추정할 수는 없다. 긴 컨텍스트의 정보를 실제로 얼마나 잘 활용하는지는 별도로 평가해야 한다.
 
 ## 주의 예산(Attention Budget)이란
 

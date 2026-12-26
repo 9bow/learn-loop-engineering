@@ -27,25 +27,25 @@
     "id": "q3",
     "question": "What is the core reason checkpointing is needed for long-running agents?",
     "options": [
-      "To resume execution from after the failure point without restarting from scratch",
+      "To resume from the last available checkpoint without starting over",
       "To improve loop execution speed",
       "To track costs in real time",
       "To relay communication between multi-agents"
     ],
     "answer": 0,
-    "explanation": "Chapter 7-3 explains that the purpose of checkpointing is to allow resuming from the last checkpoint when a failure occurs during a long run, without needing to restart the entire task from the beginning."
+    "explanation": "A checkpoint saves state at a specific point in the run. Work performed after it may need to be retried. Check external effects such as payments before replaying an action."
   },
   {
     "id": "q4",
     "question": "Why is idempotency important in an agentic loop?",
     "options": [
       "To guarantee different results each time the same tool is called",
-      "To prevent already-completed external operations from being re-executed when a loop resumes",
+      "To keep a retried request from applying the same external effect twice",
       "To distribute costs evenly",
       "To enable parallel processing"
     ],
     "answer": 1,
-    "explanation": "Chapter 7-3 explains that idempotency is needed to prevent side effects such as duplicate API calls or file writes when a loop is resumed."
+    "explanation": "The same request can arrive more than once. Treating a retry with the same payment ID as the original request prevents a second charge."
   },
   {
     "id": "q5",
@@ -85,7 +85,7 @@
   },
   {
     "id": "q8",
-    "question": "Why should the strategy be changed when retrying?",
+    "question": "Why change strategy when the same input keeps producing the same failure?",
     "options": [
       "To reduce the number of retries",
       "Because retrying with the same strategy creates a doom loop that repeats the same failure",
@@ -93,7 +93,7 @@
       "To avoid API rate limits"
     ],
     "answer": 1,
-    "explanation": "Chapter 7-1 states that the essence of a doom loop is repeating the same failure with the same approach, so escaping it requires switching to a different strategy (different tool, different approach) on retry."
+    "explanation": "Repeating an invalid input can trap the agent in a doom loop. For a transient outage, a bounded retry with backoff may be enough."
   },
   {
     "id": "q9",

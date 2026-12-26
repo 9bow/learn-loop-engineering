@@ -13,20 +13,22 @@ estimated_minutes: 27
 references:
   - title: "DeepMind — AlphaEvolve: A Gemini-powered coding agent for designing advanced algorithms"
     url: "https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Google DeepMind: AlphaEvolve impact (May 7, 2026)"
     url: "https://deepmind.google/blog/alphaevolve-impact/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
 ---
 
 ## 진화를 루프로 돌리다
 
 지금까지 살펴본 에이전틱 루프는 대부분 **하나의 에이전트**가 태스크를 해결하는 구조다. 시도하고, 관찰하고, 수정하고, 반복한다. AlphaEvolve는 다른 질문을 던진다. **여러 해법 후보를 동시에 유지하고, 좋은 것끼리 교배·변이시키면 어떻게 될까?**
 
-DeepMind가 2025년에 공개한 AlphaEvolve는 Gemini 모델을 **돌연변이 연산자(mutation operator)**로 활용하는 진화적 루프(evolutionary loop)다. 이 시스템의 놀라운 점은 적용 결과에 있다. **실험한 50개 이상의 공개 수학 문제 중 약 20%에서 기존 최선해를 개선**했고, Google 내부에서 TPU 행렬 곱 커널을 최적화하는 데도 활용되었다.
+DeepMind가 2025년에 공개한 AlphaEvolve는 Gemini 모델을 **돌연변이 연산자(mutation operator)**로 활용한다. 연구진은 미해결 수학 문제 50개가 넘는 집합을 대상으로 기존 최고 결과를 재현한 비율이 약 75%, 이를 개선한 비율이 20%라고 보고했다. 분모는 해당 실험의 문제 집합이다.
+
+다른 응용 사례에서는 측정 단위가 달라진다. Borg 스케줄링 개선으로 Google 전 세계 연산 자원의 평균 0.7%를 회수했다. Gemini의 행렬 연산 커널은 23% 빨라졌고, 전체 학습 시간은 1% 줄었다. TPU의 경우에는 행렬 곱 회로 설계를 변경해 기능이 유지되는지 검증했다.
 
 ## 진화적 루프의 구조
 
@@ -79,9 +81,9 @@ AlphaEvolve의 루프는 고전적인 진화 알고리즘의 세 단계 — 선�
 | 비교 항목 | 고전 진화 알고리즘 | AlphaEvolve (LLM 변이) |
 |---|---|---|
 | 변이 방식 | 무작위 비트·기호 변경 | LLM이 의미 있는 코드 수정 생성 |
-| 유효 후보 비율 | 낮음 (컴파일 실패 多) | 높음 (구문 유효 코드) |
+| 유효성 검사 | 표현 방식과 변이 규칙에 따라 확인 | 생성한 코드를 컴파일하고 동작 검증 |
 | 탐색 방향 | 맹목적 | 과거 해법 맥락 반영 |
-| 요구 평가 횟수 | 매우 많음 | 상대적으로 적음 |
+| 평가 비용 | 후보 수와 적합도 측정 비용 | 코드 생성과 독립 검증을 포함한 총비용 |
 | 적용 조건 | 단순 표현 가능 문제 | 자연어로 변이 지시 가능한 문제 |
 
 ## 적합도 함수: 루프를 닫는 열쇠
@@ -117,6 +119,6 @@ AlphaEvolve는 강력하지만 모든 상황에 적합하지는 않다.
 
 둘째, 집단을 유지하는 메모리 비용이 있다. 각 해법 후보는 전체 코드를 포함하므로, 대규모 집단은 저장·관리 비용이 크다.
 
-셋째, LLM 변이도 문법 오류·오답·성능 저하를 만들 수 있다. 컴파일과 정확성 검사를 먼저 통과한 후보만 성능을 측정한다. 진화 과정이 국소 최적해(local optimum)에 수렴할 수 있다.
+셋째, LLM 변이도 문법 오류·오답·성능 저하를 만들 수 있다. 새 코드를 격리된 환경에서 검사하고 컴파일과 정확성 검사를 통과한 후보만 성능을 측정한다. 진화 과정이 국소 최적해(local optimum)에 수렴할 수 있다.
 
 다음 챕터에서는 AlphaEvolve보다 한 단계 더 나아간 아이디어를 살펴본다. 에이전트가 알고리즘이나 해법만 개선하는 것이 아니라, **자기 자신의 스캐폴드 코드**를 수정하는 Darwin Gödel Machine이다.

@@ -16,14 +16,17 @@ references:
     accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
+  - title: "Anthropic — How we built our multi-agent research system"
+    url: "https://www.anthropic.com/engineering/multi-agent-research-system"
+    accessed: "2026-12-26"
 ---
 
 ## 단일 에이전트의 한계를 넘어서
 
 4-4 챕터에서 다룬 오케스트레이터-워커 패턴은 개념적으로 단순하다. 하지만 실제로 이 구조를 프로덕션에서 운영하는 것은 다른 문제다. Anthropic의 멀티에이전트 리서치 시스템은 이 구조를 실전에 적용한 사례 중 가장 구체적으로 공개된 시스템이다.
 
-Anthropic의 내부 연구 평가에서 Claude Opus 4가 Claude Sonnet 4 작업자들에게 일을 나눠 준 구성은 Claude Opus 4 단독 에이전트보다 **성능이 90.2% 높았다**. 반면 멀티에이전트 시스템의 토큰 사용량이 **약 15배**라는 관측의 비교 대상은 일반 채팅이다. 기준이 다르므로 두 수치를 나눠 비용 대비 성능을 구할 수 없다. 성공한 과제 한 건당 비용을 비교하려면 같은 과제 모음에 두 구성을 적용하고 실패한 시도에 든 비용까지 합산한다.
+2025년 6월 Anthropic이 발표한 내부 연구 평가에서 Claude Opus 4가 Claude Sonnet 4 작업자들에게 일을 나눠 준 구성은 Claude Opus 4 단독 에이전트보다 **성능이 90.2% 높았다**. 반면 멀티에이전트 시스템의 토큰 사용량이 **약 15배**라는 관측의 비교 대상은 일반 채팅이다. 기준이 다르므로 두 수치를 나눠 비용 대비 성능을 구할 수 없다. 성공한 과제 한 건당 비용을 비교하려면 같은 과제 모음에 두 구성을 적용하고 실패한 시도에 든 비용까지 합산한다.
 
 글의 BrowseComp 분석에서는 토큰 사용량만으로 성능 분산의 80%를, 토큰 사용량·도구 호출 수·모델 선택을 함께 고려하면 95%를 설명했다고 보고한다. 토큰 하나의 인과 효과나 모든 작업에서 멀티에이전트가 우월하다는 증거는 아니다.
 

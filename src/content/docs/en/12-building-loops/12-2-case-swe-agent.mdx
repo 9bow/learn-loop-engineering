@@ -13,10 +13,10 @@ estimated_minutes: 28
 references:
   - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
     url: "https://arxiv.org/abs/2405.15793"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## SWE-bench: The Reference Benchmark for Coding Agents
@@ -114,7 +114,7 @@ The tool design principles derived from SWE-agent's experience apply to any agen
 
 ## The Current Coding Agent Ecosystem
 
-SWE-bench has become a yardstick for coding agent progress. When SWE-agent was introduced, it recorded 12.5%; since then, better models, more refined ACIs, and smarter loop strategies have pushed top systems significantly higher. Crucially, **ACI design and loop structure contribute to performance as much as model scale**.
+The 2024 SWE-agent paper reported first-attempt success (pass@1) of **12.5% on SWE-bench** and **87.7% on HumanEvalFix**. The two benchmarks have different tasks and evaluation rules. To isolate the effect of an ACI change, keep the model, test tasks and execution budget fixed and vary only the tool interface.
 
 SWE-agent's lesson is clear. Giving an agent the right tools and interface may matter as much as making the model larger. Designing **good tools for agents** is one of the core competencies of a loop engineer, and SWE-agent demonstrates why.
 

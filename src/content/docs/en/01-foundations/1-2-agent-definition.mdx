@@ -11,24 +11,27 @@ prerequisites:
   - "1-1-single-shot-to-loop"
 estimated_minutes: 28
 references:
+  - title: "Simon Willison on Solomon Hykes and the environment"
+    url: "https://simonwillison.net/2025/Jun/5/wrecking-its-environment-in-a-loop/"
+    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "Simon Willison — An LLM agent runs tools in a loop to achieve a goal"
     url: "https://simonwillison.net/2025/Sep/18/agents/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
 ---
 
 ## Starting from the Confusion
 
 "Agent" is one of the most overloaded words in AI. In some contexts it means a simple chatbot; in others it means a fully autonomous system that writes and deploys its own code. Clearing up that confusion requires decomposing the definition into the smallest possible units.
 
-Anthropic's production guide puts it this way: *"An agent is just an LLM using tools in a loop based on environmental feedback."* Solomon Hykes frames it similarly: *"An AI agent is an LLM using its environment in a loop."* Simon Willison compresses it to: *"An LLM agent runs tools in a loop to achieve a goal."*
+Anthropic describes agents choosing how to use tools based on feedback from the environment. Simon Willison reported Solomon Hykes's joke about the damage such a loop can do to its environment. Willison later proposed a definition in terms of a goal and a loop of tool calls.
 
-This course uses tools, a loop, and environmental feedback as a practical working definition. Agent terminology varies across research and products. A model can select actions while the host enforces budgets, completion criteria, and permissions.
+This course studies systems where the model chooses its next action after observing a tool result. Definitions vary across research and products. A fixed workflow can repeat too, so ask who chooses the next step. The host can enforce budgets, completion criteria and permissions even when the model selects the action.
 
 ## The Augmented LLM: Building Block of Agentic Systems
 
@@ -68,7 +71,7 @@ Anthropic calls the Augmented LLM the "building block" of agentic systems. It is
 |---|---|---|
 | Does the model call tools? | Agent candidate | Plain LLM call |
 | Do tool results feed back into the next model call? | Loop exists | More like a pipeline |
-| Does the model itself decide when to stop? | Has autonomy | Rule-based workflow |
+| Does the model choose the next action within harness limits? | Model-directed action selection | Rule-based workflow |
 | All three? | **Agent** | A different category |
 
 A few edge cases worth examining:
@@ -79,7 +82,7 @@ A few edge cases worth examining:
 
 ## Why "Loop" Is the Central Word
 
-Without a loop there is no feedback, and without feedback there is no correction. Single-shot reasoning commits to one answer. The loop cycles through "act → observe → reason" repeatedly, converging on the goal incrementally. The code below shows the structural difference.
+A single response commits to an answer. In a loop, an observation can change the next decision. An unreliable observation can also lead to repeated errors. Compare the two control flows below.
 
 This is illustrative pseudocode; actual API signatures differ.
 
@@ -94,23 +97,24 @@ def single_shot(prompt: str) -> str:
 def minimal_agent(task: str, tools: list) -> str:
     messages = [{"role": "user", "content": task}]
 
-    while True:
+    for _ in range(8):
         response = model.generate(messages, tools=tools)
-
-        # Model declares completion — exit the loop
         if response.stop_reason == "end_turn":
             return response.text
+        if response.stop_reason != "tool_use" or not response.tool_calls:
+            raise RuntimeError("Unexpected model response")
 
-        # Execute tools and feed results back (the feedback loop)
-        for tool_call in response.tool_calls:
-            result = execute_tool(tool_call)
-            messages.append({"role": "tool", "content": result})
+        messages.append(response.assistant_message)
+        for call in response.tool_calls:
+            result = execute_allowed_tool(call)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+    raise RuntimeError("Iteration limit reached")
 ```
 
-The `while True` block in `minimal_agent` is the loop. It runs until the model returns `end_turn`, feeding tool results back on each iteration. That single pattern is the line that separates an agent from a plain LLM call.
+In `minimal_agent`, the model chooses the next action from the allowed tools. The harness pairs each result with its call ID. An adapter normalizes the response for this example. The loop stops after eight calls without a final answer. The `end_turn` signal ends the model turn. Task success needs a separate check.
 
 ## Locking in the Definition
 
-From this point forward, "agent" on this site always means: **an LLM-based system that executes tools inside a loop and uses the results as new context for continued reasoning.** Retrieval, memory, code execution, and file manipulation all fit within that definition. Toolless conversation or a one-shot function call do not.
+In this course an agent is **an LLM-based system that uses tool results to decide what to do next**. It may combine retrieval, memory, code execution and file operations. A predefined workflow can repeat a sequence of tool calls too. Look at who chooses the next action.
 
 The next chapter examines the difference between a **workflow** — where control flow is fixed in code — and an **agent** — where the model decides the control flow at runtime.

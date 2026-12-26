@@ -11,28 +11,34 @@ prerequisites:
   - "7-1-infinite-doom-loops"
 estimated_minutes: 32
 references:
+  - title: "LangGraph: Persistence and pending writes"
+    url: "https://docs.langchain.com/oss/python/langgraph/persistence"
+    accessed: "2026-12-26"
   - title: "LangGraph Documentation"
     url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "LangGraph: Checkpointers"
     url: "https://docs.langchain.com/oss/python/langgraph/checkpointers"
     accessed: "2026-10-23"
   - title: "Anthropic: Scaling Managed Agents (April 8, 2026)"
     url: "https://www.anthropic.com/research/managed-agents"
     accessed: "2026-10-23"
+  - title: "LangGraph — Interrupts"
+    url: "https://docs.langchain.com/oss/python/langgraph/interrupts"
+    accessed: "2026-12-26"
 ---
 
 ## The Cost of Interruption
 
 A long-running agentic loop can be cut short at any time — network errors, container restarts, rate-limit exhaustion, human interruptions. Without checkpointing, the only option after an interruption is one: **start over from the beginning**. Tens of minutes and hundreds of iterations disappear. Cost and time double. Worse, partially completed external state — modified files, API calls already made, database writes half-done — can cause collisions on restart.
 
-Checkpointing solves this. It **saves the loop's state periodically so that execution can resume from just after the failure point** rather than from the top.
+A checkpoint records state at a recovery boundary. Execution can resume from the last saved checkpoint. Some work between that checkpoint and the failure may run again.
 
 ```text
 Without checkpointing vs with checkpointing
@@ -79,7 +85,7 @@ config = {"configurable": {"thread_id": "task-abc-001"}}
 result = graph.invoke(initial_state, config)
 ```
 
-A `thread_id` identifies saved state. It does not turn any repeated call into automatic crash recovery. A new input can start a new turn in the same thread. Resume failures and human interruptions through the documented recovery path for that graph and version.
+The same `thread_id` identifies saved state. A new input may start a new turn. Resume a dynamic interrupt with `graph.invoke(Command(resume=decision), config)`. To continue pending work at a static breakpoint or after a retryable failure, inspect the saved state and use `graph.invoke(None, config)`. An interrupted node may run again from the start.
 
 For recovery after a process restart, configure durable storage and test termination and restart. Checkpoints do not roll back payments, emails, or database writes. Those actions need operation IDs, deduplication, or compensation.
 
@@ -93,12 +99,14 @@ A complementary checkpointing strategy commonly used by code-working agents is t
 # Conceptual pseudocode — actual API signatures may differ
 import subprocess
 
-def commit_checkpoint(message: str, iteration: int):
+def commit_checkpoint(message: str, iteration: int, changed_files: list[str]):
     """Checkpoint the current work state as a git commit."""
-    subprocess.run(["git", "add", "-A"], check=True)
+    if not changed_files:
+        raise ValueError("Expected task-owned paths")
+    subprocess.run(["git", "--literal-pathspecs", "add", "--", *changed_files], check=True)
     subprocess.run([
-        "git", "commit", "-m",
-        f"[checkpoint] iter={iteration}: {message}"
+        "git", "--literal-pathspecs", "commit", "--only", "-m",
+        f"[checkpoint] iter={iteration}: {message}", "--", *changed_files
     ], check=True)
 
 for iteration in range(MAX_ITER):
@@ -106,11 +114,12 @@ for iteration in range(MAX_ITER):
     if milestone_reached(response):
         commit_checkpoint(
             f"milestone complete: {describe_milestone(response)}",
-            iteration
+            iteration,
+            changed_files=task_owned_files,
         )
 ```
 
-Inspect the saved commit and current changes before recovery. A separate worktree can preserve unfinished work. Git history restores tracked files, not external actions or database state.
+Supply only task-owned files. If a user also edited those files, use a separate worktree. Inspect the checkpoint with `git log` and `git diff` and preserve newer changes before recovery. Git restores tracked files. External actions and database writes need their own recovery strategy.
 
 ## Idempotency: Same Action, Same Result
 

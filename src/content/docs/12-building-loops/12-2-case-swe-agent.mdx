@@ -13,10 +13,10 @@ estimated_minutes: 28
 references:
   - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
     url: "https://arxiv.org/abs/2405.15793"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## SWE-bench: 코딩 에이전트의 기준 벤치마크
@@ -114,7 +114,7 @@ SWE-agent의 경험에서 도출된 도구 설계 원칙은 모든 에이전틱 
 
 ## 현재 코딩 에이전트 에코시스템
 
-SWE-bench는 코딩 에이전트 발전의 지표가 되었다. SWE-agent가 등장했을 때 12.5%를 기록했고, 이후 더 나은 모델, 더 정교한 ACI, 더 스마트한 루프 전략들이 발전하면서 상위 모델들의 성능이 크게 향상되었다. 중요한 것은 **모델 크기만큼이나 ACI 설계와 루프 구조가 성능에 기여한다**는 점이다.
+2024년 SWE-agent 논문의 실험에서 첫 시도의 성공률(pass@1)은 SWE-bench에서 **12.5%**, HumanEvalFix에서 **87.7%**였다. 과제와 평가 방식이 달라 두 수치를 같은 시험의 전후 성능으로 비교할 수 없다. ACI 변경의 효과를 확인하려면 모델과 평가 문제, 실행 예산을 고정하고 도구 인터페이스만 바꿔 본다.
 
 SWE-agent의 교훈은 명확하다. 에이전트에게 적절한 도구와 인터페이스를 제공하는 것이 모델을 더 크게 만드는 것만큼 중요할 수 있다. 루프 엔지니어의 핵심 역량 중 하나가 **에이전트를 위한 좋은 도구 설계**임을 SWE-agent가 보여준다.
 

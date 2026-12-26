@@ -13,15 +13,15 @@
   },
   {
     "id": "q2",
-    "question": "What are the two output types the model can return during the Reason stage?",
+    "question": "Which two normal stop_reason values does the example in Chapter 2-1 handle?",
     "options": [
       "tool_result or end_loop",
-      "tool_calls or end_turn",
+      "tool_use, end_turn",
       "action or complete",
       "thought or finish"
     ],
     "answer": 1,
-    "explanation": "Chapter 2-1 states that the Reason stage output branches into either tool_calls (a request to invoke a tool) or end_turn (the final answer)."
+    "explanation": "For tool_use, the harness checks the requests in tool_calls. An end_turn ends the response and triggers a separate check of task success. Other stop reasons include token limits."
   },
   {
     "id": "q3",

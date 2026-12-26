@@ -13,19 +13,19 @@
   },
   {
     "id": "q2",
-    "question": "Which of the following is NOT one of the three keywords that appear across the agent definitions cited by Anthropic?",
+    "question": "In this course, what evidence guides the next decision after the agent runs a tool?",
     "options": [
-      "Tool",
-      "Loop",
-      "Environmental feedback",
-      "Multi-step planning"
+      "Only the preset iteration count",
+      "The prediction made before running the tool",
+      "A fixed sequence that ignores tool responses",
+      "The observed result and feedback from the environment"
     ],
     "answer": 3,
-    "explanation": "Chapter 1-2 states that the three keywords common to the definitions by Anthropic, Solomon Hykes, and Simon Willison are: tool, loop, and environmental feedback. 'Multi-step planning' is not one of them."
+    "explanation": "This course uses tools, iteration and environmental feedback to analyze examples. The agent uses the observed result to choose a next action. Planning multiple steps in advance is optional."
   },
   {
     "id": "q3",
-    "question": "What are the three components of an Augmented LLM as proposed by Lilian Weng?",
+    "question": "What are the components of the Augmented LLM in Anthropic's guide?",
     "options": [
       "Retrieval (RAG), Tool Use, Memory",
       "Retrieval (RAG), Fine-tuning, Context Engineering",
@@ -33,7 +33,7 @@
       "Chain-of-Thought (CoT), Tool Use, Memory"
     ],
     "answer": 0,
-    "explanation": "Chapter 1-2 states that according to Lilian Weng's framework, an Augmented LLM is an LLM enhanced with Retrieval (RAG), Tool Use, and a Memory Store."
+    "explanation": "Anthropic defines the building block as retrieval, tools, and memory. Weng's related framework uses planning, memory, and tool use."
   },
   {
     "id": "q4",
@@ -73,7 +73,7 @@
   },
   {
     "id": "q7",
-    "question": "Who coined the term 'Loop Engineering' as an independent engineering discipline?",
+    "question": "Whose June 2026 article describes Loop Engineering as a separate layer?",
     "options": [
       "Simon Willison",
       "Lilian Weng",
@@ -81,19 +81,19 @@
       "Addy Osmani"
     ],
     "answer": 3,
-    "explanation": "Chapters 1-4 and 1-5 state that Addy Osmani named loop engineering as a distinct layer and engineering discipline."
+    "explanation": "Osmani's article was published June 7, 2026; this does not establish first coinage of every use of the term."
   },
   {
     "id": "q8",
-    "question": "In the ReAct paper (Yao et al., ICLR 2023), what was the absolute performance improvement on the ALFWorld task over the reinforcement learning baseline?",
+    "question": "By how many percentage points did ReAct improve the ALFWorld success rate over the imitation learning baseline in the paper?",
     "options": [
-      "+10%",
-      "+20%",
-      "+34%",
-      "+50%"
+      "10 points",
+      "20 points",
+      "34 points",
+      "50 points"
     ],
     "answer": 2,
-    "explanation": "Chapter 1-5 states that ReAct achieved an absolute +34% improvement over the RL baseline on ALFWorld and +10% on WebShop."
+    "explanation": "The paper reports absolute gains of 34 percentage points over imitation learning on ALFWorld and 10 points over reinforcement learning on WebShop."
   },
   {
     "id": "q9",
@@ -121,7 +121,7 @@
   },
   {
     "id": "q11",
-    "question": "What is the core loop shell command of the Ralph technique?",
+    "question": "Which shell sketch illustrates the early Ralph pattern in Chapter 1-5?",
     "options": [
       "`for i in $(seq 10); do claude-code < task.txt; done`",
       "`while :; do cat PROMPT.md | claude-code; done`",
@@ -129,7 +129,7 @@
       "`claude-code run --repeat --file PROMPT.md`"
     ],
     "answer": 1,
-    "explanation": "Chapter 1-5 states that Geoffrey Huntley's Ralph technique core loop is the single line: `while :; do cat PROMPT.md | claude-code; done`."
+    "explanation": "The historical sketch reads PROMPT.md on every iteration. See Chapter 12-3 for a bounded example with an external check before using a current CLI."
   },
   {
     "id": "q12",
@@ -137,11 +137,11 @@
     "options": [
       "A RAG pipeline (retrieve → generate → terminate, no loop)",
       "A single LLM call that terminates after one function call",
-      "A loop that adds tool results to context and re-invokes the model",
+      "A loop where the model observes tool results and chooses the next permitted action",
       "A single prompt with role assignment and few-shot examples"
     ],
     "answer": 2,
-    "explanation": "According to the agent identification criteria table in Chapter 1-2, only a system that calls tools, feeds results back into the next model call (loop exists), and whose termination condition depends on the model's judgment qualifies as an agent."
+    "explanation": "A predefined workflow can also repeat. In this course, the distinction is whether the model chooses its next action based on tool feedback."
   },
   {
     "id": "q13",

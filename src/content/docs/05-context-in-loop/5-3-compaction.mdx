@@ -13,13 +13,13 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI — Unrolling the Codex agent loop"
     url: "https://openai.com/index/unrolling-the-codex-agent-loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic: How Claude Code works"
     url: "https://code.claude.com/docs/en/how-claude-code-works"
     accessed: "2026-10-23"
@@ -49,7 +49,7 @@ references:
 └───────────────────────────────────────────────────────┘
 ```
 
-지나치게 일찍 압축하면 유용한 정보를 잃고, 너무 늦으면 다음 호출이 한도를 넘는다. 다음 도구 결과·모델 출력·요약 생성에 필요한 토큰을 미리 남긴다. 70~80%는 설정 예시이며 보편적인 실측 기본값이 아니다. 모델 한도와 실제 요청 크기를 기준으로 임계치를 정한다.
+지나치게 일찍 압축하면 유용한 정보를 잃고, 너무 늦으면 다음 호출이 한도를 넘는다. 다음 도구 결과·모델 출력·요약 생성에 필요한 토큰을 미리 남긴다. 70~80%는 설정 예시이며 보편적인 실측 기본값이 아니다. 모델 한도와 실제 요청 크기를 기준으로 임계치를 정한다. 실제 작업에서 압축 뒤 빠진 정보와 지연 시간도 기록한다.
 
 ## 주요 압축 기법
 
@@ -127,7 +127,7 @@ Claude Code는 컨텍스트가 차면 오래된 도구 출력을 정리하고 �
 
 직접 루프를 만들 때는 도구 호출과 결과의 쌍을 보존한다. 마지막 메시지 다섯 개만 남기면 프로토콜 교환이 중간에서 잘릴 수 있다. 완결된 턴 단위로 압축 경계를 정한다. 외부 자료를 요약한 내용은 원래 신뢰 수준을 유지하고 시스템 지시로 승격하지 않는다.
 
-Codex도 장기 작업의 컨텍스트를 관리한다. 계획·실행·검증 단계마다 컨텍스트가 초기화된다고 가정하지 않는다. 목표·미완료 작업·출처 참조는 요약 밖에도 저장하고, 재개한 뒤 현재 파일과 외부 상태를 다시 읽는다.
+OpenAI의 Codex 루프 설명에서는 도구 결과를 대화에 추가하다가 기록이 커지면 압축한다. 계획·실행·검증 단계마다 컨텍스트가 초기화된다고 가정하지 않는다. 목표·미완료 작업·출처 참조는 요약 밖에도 저장하고, 재개한 뒤 현재 파일과 외부 상태를 다시 읽는다.
 
 ## Compaction과 정보 손실의 트레이드오프
 

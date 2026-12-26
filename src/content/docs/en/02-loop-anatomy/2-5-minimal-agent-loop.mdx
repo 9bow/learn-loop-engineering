@@ -1,10 +1,10 @@
 ---
 title: "A Minimal Agent Loop in Under 50 Lines"
-description: Implement everything covered so far in fewer than 50 lines of Python — a while loop, stop_reason branching, and a max-iteration guard.
+description: Implement everything covered so far in fewer than 50 lines of Python — a for loop, stop_reason branching, and a max-iteration guard.
 sidebar:
   order: 5
 learning_objectives:
-  - "Implement a minimal agent loop using a while loop and stop_reason branching"
+  - "Implement a minimal agent loop using a for loop and stop_reason branching"
   - "Explain why a max-iteration guard is an absolute requirement and implement it"
   - "Identify the directions in which this minimal loop can be extended"
 prerequisites:
@@ -13,10 +13,10 @@ estimated_minutes: 35
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## Why "Minimal"?
@@ -25,7 +25,7 @@ Before reaching for a complex agentic framework, it is important to understand w
 
 The minimal agent in this chapter has exactly three essential elements:
 
-1. **while loop** — repeats the model call and tool execution.
+1. **for loop** — repeats the model call and tool execution.
 2. **stop_reason branching** — exits on `end_turn`, continues on `tool_use`.
 3. **max-iteration guard** — enforces a finite upper bound to prevent infinite loops.
 
@@ -37,9 +37,11 @@ This is illustrative pseudocode; actual API signatures differ.
 MAX_ITERATIONS = 20
 
 
-def execute_tool(name, inputs):
+def execute_tool(name: str, inputs: dict) -> str:
     if name != "multiply":
         raise ValueError("Unknown tool")
+    if not isinstance(inputs, dict) or set(inputs) != {"a", "b"}:
+        raise ValueError("Expected exactly a and b")
     a, b = inputs["a"], inputs["b"]
     if any(type(x) is not int or abs(x) > 10**9 for x in (a, b)):
         raise ValueError("Use integers between -10**9 and 10**9")
@@ -116,6 +118,7 @@ multiply_tool = {
 # model is an application adapter, not a provider SDK client.
 # run_agent("Calculate 357 times 428", model, [multiply_tool])
 # Tool result: "152796"
+assert execute_tool("multiply", {"a": 357, "b": 428}) == "152796"
 ```
 
 ## Extending This Loop: Next Steps

@@ -13,13 +13,13 @@ estimated_minutes: 28
 references:
   - title: "Wang et al. — Plan-and-Solve Prompting (arXiv:2305.04091)"
     url: "https://arxiv.org/abs/2305.04091"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "LangGraph — Plan-and-Execute"
     url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## 왜 실행 전에 계획을 세우는가
@@ -96,7 +96,9 @@ def plan_and_execute(model, tools: dict, task: str, max_replan: int = 2) -> str:
     replan_count = 0
     results = []
 
-    for i, step in enumerate(steps):
+    i = 0
+    while i < len(steps):
+        step = steps[i]
         # 2. Executor: 각 단계 수행
         fn = tools.get(step.tool)
         if fn is None:
@@ -108,11 +110,11 @@ def plan_and_execute(model, tools: dict, task: str, max_replan: int = 2) -> str:
                 step_result = f"ERROR: {e}"
 
         step.result = step_result
-        step.completed = True
+        step.completed = "ERROR" not in str(step_result)
         results.append(step)
 
         # 3. 계획-현실 불일치 감지 및 Replanning
-        if "ERROR" in step_result and replan_count < max_replan:
+        if "ERROR" in str(step_result) and replan_count < max_replan:
             replan_prompt = (
                 f"원래 태스크: {task}\n"
                 f"완료된 스텝: {[s.description for s in results if s.completed]}\n"
@@ -123,8 +125,13 @@ def plan_and_execute(model, tools: dict, task: str, max_replan: int = 2) -> str:
             replan_resp = model.generate([{"role": "user", "content": replan_prompt}])
             remaining_steps = parse_plan(replan_resp.text)
             # 남은 계획을 재설정
-            steps = list(results) + remaining_steps
+            steps = remaining_steps
+            i = 0
             replan_count += 1
+            continue
+        if not step.completed:
+            raise RuntimeError(f"Step failed: {step_result}")
+        i += 1
 
     # 4. 최종 종합
     context = "\n".join(

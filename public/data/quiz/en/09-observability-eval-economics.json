@@ -87,10 +87,10 @@
     "id": "q8",
     "question": "What is the key condition for a KV cache hit?",
     "options": [
-      "The same model must be used",
-      "The prefix must be byte-for-byte identical to the previous request",
-      "The number of output tokens must be the same",
-      "The same list of tools must be used"
+      "Same model alone guarantees a hit",
+      "Matching prefix content/token sequence within cache validity and provider requirements",
+      "Equal output length",
+      "Same tools alone guarantees a hit"
     ],
     "answer": 1,
     "explanation": "Chapter 9-5 explains that a KV cache hit only occurs when the request prefix is completely identical to the previous request, so stable content such as system prompts and tool definitions should be placed first."
@@ -177,6 +177,6 @@
       "No test cases were inspected."
     ],
     "answer": 0,
-    "explanation": "The audit deliberately emphasized difficult tasks, so its rate cannot be applied to the entire set."
+    "explanation": "The review selected 138 of 500 tasks that o3 did not consistently solve across 64 independent runs. A sample selected for difficulty cannot establish the rate for the full set."
   }
 ]

@@ -13,25 +13,25 @@ estimated_minutes: 28
 references:
   - title: "OpenAI Agents SDK — Documentation"
     url: "https://openai.github.io/openai-agents-python/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI — New tools for building agents (Agents SDK)"
     url: "https://openai.com/index/new-tools-for-building-agents/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "A2A Protocol Specification"
     url: "https://a2a-protocol.org/latest/specification/"
   - title: "Agent Skills Specification"
     url: "https://agentskills.io/specification"
   - title: "OpenAI Agents SDK: Handoffs"
     url: "https://openai.github.io/openai-agents-python/handoffs/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "OpenAI Agents SDK: Guardrails"
     url: "https://openai.github.io/openai-agents-python/guardrails/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
 ---
 
 ## Two Collaboration Models
 
-Multi-agent systems have two broad patterns for how agents cooperate. **Dispatch** places a central orchestrator in charge of all coordination: it creates subtasks, decides which worker receives each one, and collects results. The orchestrator always retains control. **Handoff** has agents pass control directly to a peer: Agent A determines that Agent B is better suited for the remaining work, transfers the entire execution context to B, and terminates itself.
+Multi-agent systems have two broad patterns for how agents cooperate. **Dispatch** places a central orchestrator in charge of all coordination: it creates subtasks, decides which worker receives each one, and collects results. The orchestrator always retains control. **Handoff** has agents pass control directly to a peer: Agent A determines that Agent B is better suited for the remaining work, transfers control to B within the same run; history can be filtered.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -59,9 +59,9 @@ The OpenAI Agents SDK elevates the handoff pattern to a first-class primitive. T
 
 **Agent**: An LLM execution unit with a specific role, tools, and instructions. It runs its own loop and can declare peer delegation by listing other agents in its `handoffs` property.
 
-**Handoff**: The mechanism by which one agent transfers control to another. It does not merely return a result — it **transfers the entire execution context**. The receiving agent inherits the previous agent's conversation history and continues from there.
+**Handoff**: The mechanism by which one agent transfers control to another. It does not merely return a result — it **transfers control and, by default, conversation history**. The receiving agent inherits the previous agent's conversation history and continues from there.
 
-**Guardrail**: Input and output evaluation around the run. A guardrail can use code or another model, so it is not inherently deterministic. Parallel input evaluation can finish after tool execution starts. Use blocking evaluation when actions must wait, and authorize sensitive tools separately. Input guardrails apply to the first agent, and output guardrails to the final answering agent.
+**Guardrails** can use code or another model. In a typical run, input checks apply to the first agent and output checks to the agent producing the final response. With live input, each agent producing a candidate answer can run its own output checks. Parallel input checks may finish after a tool starts. Use blocking checks when an action must wait and authorize sensitive tools at invocation.
 
 This is a conceptual pseudocode example; actual API signatures may differ.
 
@@ -97,7 +97,7 @@ triage_agent = Agent(
 result = Runner.run_sync(triage_agent, user_message)
 ```
 
-Handoffs normally preserve conversation history, but supported history filters can restrict what the recipient sees. Server-managed history has different filtering limits. For strict data separation, start a separate run with selected input. Do not pass the original server conversation identifier into that run.
+Handoffs normally preserve conversation history, but supported history filters can restrict what the recipient sees. Server-managed history has different filtering limits. For strict data separation, start a separate run with selected input. Do not pass the original server conversation identifier into that run. New input before resuming is checked by the active agent. You can also configure input checks for the receiving agent after handoff.
 
 ## When Handoff Fits Best
 
@@ -107,7 +107,7 @@ The handoff model shines under the following conditions.
 
 **No result aggregation needed**: Handoff is a linear chain. The final agent responds directly to the user, with no separate synthesis step. This is a good fit when the task can be handled sequentially through a series of transformations.
 
-**Context continuity matters**: When the next agent must inherit the information collected by the previous one, handoff delivers the full context intact.
+**Context continuity matters**: A handoff passes conversation history by default. Use supported filters when only part of the history should follow the task.
 
 ## When Dispatch Fits Best
 
@@ -117,13 +117,13 @@ The handoff model shines under the following conditions.
 
 **Task plans need to change dynamically**: An orchestrator can adjust the next round of subtasks each time it receives worker results. Replanningmid-flight is awkward in a handoff chain.
 
-## Combining Both Models
-
 ## Where A2A and Agent Skills Fit
 
 Handoff and dispatch are control-flow patterns inside one system. **A2A** is an interoperability contract for independently deployed agents, often across team or runtime boundaries, to advertise capabilities and exchange tasks, status, and artifacts. MCP connects an agent host to tools and data; A2A concerns delegation between agents. It is not a replacement for an in-process function call.
 
 **Agent Skills** package instructions, scripts, and reference material for reusable work. A2A answers “which agent should receive this task?”; Skills answer “which procedure and resources should that agent use?” Both need explicit permissions, input/output contracts, and versioning.
+
+## Combining Both Models
 
 Real systems often combine the two patterns. The top layer uses an orchestrator for parallel dispatch; each worker uses handoffs internally to delegate to sub-specialists. This nested structure lets you get the parallelism benefits of dispatch where you need them while keeping handoff's simplicity for linear sub-workflows.
 
@@ -132,7 +132,7 @@ Real systems often combine the two patterns. The top layer uses an orchestrator 
 | Control flow | linear transfer (A→B→C) | centralized (O→A, O→B) |
 | Result synthesis | not needed (last agent responds directly) | orchestrator synthesizes |
 | Parallelism | inherently sequential | natural parallel execution |
-| Context delivery | full transfer | task spec only |
+| Context delivery | configurable history | task spec and selected context |
 | Failure recovery | chain breaks, hard to recover | per-worker independent retry |
 
 The next chapter turns to the most fundamental scientific question for multi-agent and long-horizon systems: METR's research on **time horizon** — how long a task an AI can reliably complete, and why that number matters.

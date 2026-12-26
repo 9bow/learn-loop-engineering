@@ -88,12 +88,12 @@
     "question": "What is the main reason for isolating worker agent context from the orchestrator?",
     "options": [
       "To reduce context so workers run faster",
-      "To prevent contaminated context or hallucinations in one worker from propagating to the orchestrator or other workers",
+      "To limit the spread of irrelevant worker history across tasks",
       "To reduce costs",
       "To prevent duplicate work across workers"
     ],
     "answer": 1,
-    "explanation": "Chapter 10-1 explains that sub-agent context isolation is an important design principle that blocks errors or context rot in one worker from propagating to other agents."
+    "explanation": "A worker can still return an inaccurate summary. The orchestrator must check supporting evidence before combining results."
   },
   {
     "id": "q9",
@@ -124,12 +124,12 @@
     "question": "What is the core design element for error recovery in long-horizon agentic tasks?",
     "options": [
       "Using a model with a larger context window",
-      "Combining checkpointing and idempotency to safely resume from the point of failure",
+      "Resume from a checkpoint and make replayed operations idempotent",
       "Limiting the number of iterations",
       "Adding more worker agents"
     ],
     "answer": 1,
-    "explanation": "Chapter 10-3 explains that for error recovery in long-horizon tasks, combining checkpointing (saving progress state) and idempotency (harmless re-execution) is needed so that a mid-run failure does not require restarting from scratch."
+    "explanation": "A failure can occur after the last saved checkpoint. On resumption, check which external changes have already been applied."
   },
   {
     "id": "q12",

@@ -13,16 +13,16 @@ estimated_minutes: 36
 references:
   - title: "LangGraph — Documentation"
     url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI Agents SDK — Documentation"
     url: "https://openai.github.io/openai-agents-python/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI — New tools for building agents (Agents SDK)"
     url: "https://openai.com/index/new-tools-for-building-agents/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI Agents SDK: Guardrails"
     url: "https://openai.github.io/openai-agents-python/guardrails/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "OpenAI Agents SDK: Sessions"
     url: "https://openai.github.io/openai-agents-python/sessions/"
     accessed: "2026-10-23"
@@ -31,7 +31,7 @@ references:
     accessed: "2026-10-23"
   - title: "Microsoft: AutoGen repository and successor guidance"
     url: "https://github.com/microsoft/autogen"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "CrewAI: Flows"
     url: "https://docs.crewai.com/en/concepts/flows"
     accessed: "2026-10-23"
@@ -40,20 +40,29 @@ references:
     accessed: "2026-10-23"
   - title: "LangGraph: Persistence"
     url: "https://docs.langchain.com/oss/python/langgraph/persistence"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
+  - title: "Microsoft — Migration from AutoGen"
+    url: "https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/"
+    accessed: "2026-12-26"
+  - title: "Microsoft — Agent Framework at Build 2026"
+    url: "https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-at-build-2026-announce/"
+    accessed: "2026-10-05"
+  - title: "Hugging Face — smolagents"
+    url: "https://huggingface.co/docs/smolagents/en/index"
+    accessed: "2026-10-05"
 ---
 
 ## 프레임워크를 선택하는 이유와 주의점
 
 에이전트 프레임워크는 도구다. 도구가 좋으면 어려운 작업이 쉬워지지만, 잘못 선택하면 프레임워크 자체와 싸우는 데 시간을 낭비한다. Anthropic의 권고처럼 "가능하면 단순하게 시작하라"는 원칙은 프레임워크 선택에도 적용된다. 프레임워크 없이 직접 구현할 수 있는 수준의 루프에 무거운 프레임워크를 도입하면 추상화 레이어가 오히려 디버깅을 어렵게 만든다.
 
-이 챕터에서는 현재 가장 많이 사용되는 다섯 가지 프레임워크를 설계 철학의 관점에서 비교한다.
+이 챕터에서는 다섯 가지 프레임워크와 Microsoft의 현재 마이그레이션 경로를 설계 철학의 관점에서 비교한다.
 
 ## LangGraph: 상태 머신으로서의 에이전트
 
 **핵심 패러다임**: 에이전트 루프를 **유향 그래프(directed graph)**로 모델링한다. 노드는 LLM 호출이나 도구 실행을 나타내고, 엣지는 상태 전이를 나타낸다. **조건부 엣지(conditional edge)**로 에이전트의 결정에 따라 다른 노드로 분기할 수 있다.
 
-**상태 관리**: `TypedDict`로 정의된 공유 상태가 그래프 전체를 흐른다. 각 노드는 상태를 읽고 업데이트하는 순수 함수처럼 동작한다. 설정한 **체크포인터(checkpointer)**가 super-step 경계의 상태를 저장한다. 병렬 노드와 외부 부작용의 재실행 경계는 별도로 설계한다.
+**상태 관리**: `TypedDict` 등으로 상태 구조를 정한다. 노드는 상태를 읽고 변경분을 반환하며 외부 도구를 호출할 수도 있다. 체크포인터는 여러 노드가 병렬로 실행될 수 있는 슈퍼스텝의 경계에서 상태를 저장한다. 재개할 때 외부 작업이 중복되지 않도록 멱등성을 설계한다.
 
 **인터럽트(interrupt)**: LangGraph는 그래프 실행을 특정 노드에서 일시 중단하고 인간의 승인을 받을 수 있는 `interrupt()` 메커니즘을 제공한다. 이것이 6-5 챕터에서 다룬 휴먼인더루프(human-in-the-loop) 패턴의 구체적 구현이다.
 
@@ -78,7 +87,7 @@ references:
 
 SDK는 핸드오프와 에이전트를 도구로 사용하는 매니저 방식을 모두 지원한다. 전문가가 대화를 이어받을지, 매니저에게 결과만 반환할지 선택한다.
 
-`SQLiteSession` 같은 세션 저장소로 대화 기록을 유지할 수 있고, 인간 승인은 실행 중단과 재개 가능한 run state로 처리한다. 둘 다 외부 서비스 전체의 트랜잭션을 보장하는 기능은 아니다.
+`SQLiteSession` 같은 세션 저장소는 대화를 보존한다. 도구 승인으로 중단된 실행은 `RunState`를 직렬화해 보관한 뒤 결정과 함께 재개할 수 있다. 대화 이력이나 실행 상태를 저장해도 외부 서비스에서 이미 일어난 작업을 되돌릴 수는 없다.
 
 가드레일은 일반 코드나 다른 모델을 사용할 수 있다. 병렬 입력 가드레일이 끝나기 전에 에이전트가 도구를 실행할 수 있으므로 실행을 대기시켜야 한다면 차단 모드를 사용한다. 민감한 도구의 권한은 실행 경계에서 따로 강제한다.
 
@@ -90,11 +99,11 @@ SDK는 핸드오프와 에이전트를 도구로 사용하는 매니저 방식�
 
 **적합한 상황**: 역할이 명확히 정의된 비즈니스 프로세스, 높은 수준의 추상화가 필요한 비개발자 친화적 설정, 팀 메타포가 도메인과 잘 맞는 경우.
 
-## AutoGen: 대화 기반 멀티에이전트
+## AutoGen과 Microsoft Agent Framework
 
 AutoGen은 메시지 기반 협업을 학습하기 좋은 사례지만 API 세대를 구분해야 한다. `GroupChatManager` 중심 예제는 구세대 API의 설명이다. 이후 AgentChat은 이벤트 기반 Core와 별도 모델·실행 확장 위에서 동작한다.
 
-2026년 10월 23일 확인한 Microsoft 저장소는 신규 프로젝트에 Microsoft Agent Framework를 안내하고 기존 사용자에게 마이그레이션 가이드를 제공한다. AutoGen은 기존 시스템·역사적 비교로 다룬다. 신규 배포는 예전 인기도가 아니라 후속 프레임워크의 릴리즈·마이그레이션 계약을 검토해 선택한다.
+Microsoft는 AutoGen의 유지보수 단계를 거쳐 저장소를 보관 처리했다. 2026년 12월 26일 확인한 저장소 공지는 Microsoft가 버그나 보안 취약점 수정, 기능 추가, 지원을 제공하지 않는다고 밝힌다. 새 프로젝트는 Microsoft Agent Framework를 검토하고, 기존 시스템은 공식 이전 가이드와 함께 메시지 흐름, 도구 권한, 상태 복구 동작을 대조한다.
 
 ## smolagents: CodeAct와 경량화
 
@@ -106,14 +115,14 @@ Hugging Face가 개발했으며, 경량화와 최소 의존성을 설계 철학�
 
 ## 프레임워크 비교표
 
-근거 없는 성숙도 등급 대신 실제 메커니즘을 비교한다. 아래는 2026년 10월 23일 확인 기준 기능 안내다.
+제품별로 실행 흐름과 상태 저장, 사람의 검토가 연결되는 지점을 비교한다. 모델 제공자와 저장소 지원은 배포할 버전에서 확인한다.
 
 | 프레임워크 | 제어 모델 | 영속화·검토 |
 |---|---|---|
 | LangGraph | 명시적 상태 그래프 | 설정한 체크포인터와 `interrupt()` |
-| Agents SDK | 핸드오프 또는 에이전트 도구 | 세션 저장소와 승인 중단 |
-| CrewAI | Crew와 이벤트 기반 Flow | Flow 상태와 설정한 영속화 |
-| AutoGen | AgentChat과 이벤트 기반 Core | 기존 시스템 유지·이관 검토 |
+| Agents SDK | 핸드오프 또는 도구로 쓰는 에이전트 | 대화용 세션, 도구 승인 중단과 RunState 재개 |
+| CrewAI | 역할과 작업을 지정한 Crew와 이벤트 기반 Flow | Flow 상태 저장 설정과 사람의 피드백 |
+| AutoGen | AgentChat과 이벤트 기반 Core | 보관된 프로젝트, 기존 버전의 동작과 이관 경로 확인 |
 | smolagents | CodeAgent 또는 도구 호출 | 실행기 격리와 애플리케이션 상태 정책 |
 
 대화 메모리·프로세스 장애 복구·외부 행동 중복 방지는 별도 요구사항이다. 선택한 저장소에서 각각 테스트한다. 인메모리 saver만으로 프로세스 종료 후 데이터를 복구할 수는 없다.

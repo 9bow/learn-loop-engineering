@@ -11,24 +11,27 @@ prerequisites:
   - "1-1-single-shot-to-loop"
 estimated_minutes: 28
 references:
+  - title: "Simon Willison on Solomon Hykes and the environment"
+    url: "https://simonwillison.net/2025/Jun/5/wrecking-its-environment-in-a-loop/"
+    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "Simon Willison — An LLM agent runs tools in a loop to achieve a goal"
     url: "https://simonwillison.net/2025/Sep/18/agents/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
 ---
 
 ## 정의의 혼란에서 출발하기
 
 "에이전트(agent)"라는 단어는 AI 분야에서 가장 남발되는 용어 중 하나다. 어떤 문맥에서는 단순히 챗봇을 가리키고, 다른 문맥에서는 자율적으로 코드를 작성하고 배포하는 복잡한 시스템을 뜻한다. 이 혼란을 해소하려면 정의를 가능한 한 작은 단위로 분해해야 한다.
 
-Anthropic은 자신들의 실전 가이드에서 에이전트를 이렇게 정의한다. *"에이전트는 환경적 피드백에 기반해 루프 안에서 도구를 사용하는 LLM일 뿐이다."* Solomon Hykes도 같은 방향으로 표현한다. *"AI 에이전트는 루프 안에서 자신의 환경을 사용하는 LLM이다."* Simon Willison은 더 압축한다. *"LLM 에이전트는 목표를 달성하기 위해 도구를 루프 안에서 실행한다."*
+Anthropic의 가이드는 에이전트가 환경에서 얻은 결과에 따라 다음 도구와 행동을 결정한다고 설명한다. Simon Willison은 Solomon Hykes가 에이전트의 실수로 환경이 망가질 수 있다고 농담한 사례를 소개했다. Willison은 이후 목표를 이루기 위해 루프 안에서 도구를 실행하는 LLM이라는 정의를 제안했다.
 
-이 강좌는 도구·루프·환경 피드백을 실용적인 작업 정의로 사용한다. 에이전트라는 용어의 범위는 연구와 제품마다 다르다. 모델이 행동을 선택해도 예산·완료 기준·권한은 호스트가 강제할 수 있다.
+이 과정에서는 모델이 도구를 사용하고 그 결과를 관찰해 다음 행동을 고르는 시스템을 에이전트로 다룬다. 연구와 제품마다 정의가 다르다. 규칙이 정해진 워크플로도 반복할 수 있으므로 다음 행동을 누가 선택하는지 살펴보자. 모델이 행동을 고르더라도 하네스는 예산과 완료 기준, 권한을 강제할 수 있다.
 
 ## Augmented LLM: 에이전트의 빌딩 블록
 
@@ -66,7 +69,7 @@ Anthropic은 이 Augmented LLM을 에이전틱 시스템 전체의 "빌딩 블�
 |---|---|---|
 | 모델이 도구를 호출하는가? | 에이전트 후보 | 단순 LLM 호출 |
 | 도구 결과가 다음 모델 호출에 반영되는가? | 루프 존재 | 파이프라인에 가까움 |
-| 종료 조건이 모델 판단에 달려 있는가? | 자율성 있음 | 규칙 기반 워크플로 |
+| 하네스 제한 안에서 모델이 다음 행동을 선택하는가? | 모델이 행동 선택 | 규칙 기반 워크플로 |
 | 세 조건 모두 충족? | **에이전트** | 다른 범주 |
 
 몇 가지 경계 사례를 살펴보자.
@@ -77,7 +80,7 @@ Anthropic은 이 Augmented LLM을 에이전틱 시스템 전체의 "빌딩 블�
 
 ## 왜 "루프"라는 단어가 핵심인가
 
-루프가 없으면 피드백이 없고, 피드백이 없으면 수정이 없다. 싱글샷은 한 번의 추론으로 결과를 확정한다. 루프는 "행동 → 관찰 → 재추론"을 반복하며 점진적으로 목표에 수렴한다. 아래 코드는 두 방식의 구조적 차이를 보여준다.
+싱글샷에서는 한 번의 응답으로 결과를 확정한다. 루프에서는 행동의 결과를 관찰한 뒤 다음 판단을 바꿀 수 있다. 피드백이 잘못되면 같은 실수를 반복할 수도 있다. 아래 예제에서 두 구조를 비교해 보자.
 
 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
 
@@ -92,23 +95,24 @@ def single_shot(prompt: str) -> str:
 def minimal_agent(task: str, tools: list) -> str:
     messages = [{"role": "user", "content": task}]
 
-    while True:
+    for _ in range(8):
         response = model.generate(messages, tools=tools)
-
-        # 모델이 "완료"를 선언하면 루프 탈출
         if response.stop_reason == "end_turn":
             return response.text
+        if response.stop_reason != "tool_use" or not response.tool_calls:
+            raise RuntimeError("Unexpected model response")
 
-        # 도구를 실행하고 결과를 컨텍스트에 추가 (피드백 루프)
-        for tool_call in response.tool_calls:
-            result = execute_tool(tool_call)
-            messages.append({"role": "tool", "content": result})
+        messages.append(response.assistant_message)
+        for call in response.tool_calls:
+            result = execute_allowed_tool(call)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+    raise RuntimeError("Iteration limit reached")
 ```
 
-`minimal_agent` 함수에서 `while True` 블록이 바로 루프다. 모델이 `end_turn`을 반환할 때까지 도구를 실행하고 결과를 다시 먹여준다. 이 패턴 하나가 에이전트와 단순 LLM 호출을 가르는 선이다.
+`minimal_agent`에서 모델은 허용된 도구 중 다음 행동을 고르고, 하네스는 호출 ID와 결과를 짝지어 돌려준다. 예제의 어댑터는 모델 응답을 공통 형식으로 바꾼다. 여덟 번 안에 답이 나오지 않으면 중단한다. `end_turn`은 응답이 끝났다는 뜻이므로 실제 과제의 성공 여부는 따로 검증한다.
 
 ## 에이전트 정의를 확정하고 나아가기
 
-지금부터 이 사이트에서 "에이전트"라는 단어는 항상 위 정의를 가리킨다. **루프 안에서 도구를 실행하고, 그 결과를 다시 컨텍스트로 받아 추론을 이어가는 LLM 기반 시스템.** 이 정의 안에 검색, 메모리, 코드 실행, 파일 조작이 모두 들어온다. 반대로 도구 없는 대화나 단발성 함수 호출은 에이전트가 아니다.
+이 과정에서는 **도구를 실행한 결과를 관찰하고 다음 행동을 스스로 결정하는 LLM 기반 시스템**을 에이전트라고 부른다. 검색, 메모리, 코드 실행, 파일 조작을 조합할 수 있다. 정해진 순서대로 도구를 호출하는 워크플로도 반복할 수 있어 루프가 있다는 사실만으로는 둘을 구분하기 어렵다.
 
 다음 챕터에서는 이 루프를 코드로 고정해 놓은 **워크플로(Workflow)** 와 모델이 제어 흐름을 스스로 결정하는 **에이전트(Agent)** 의 차이를 구체적으로 살펴본다.

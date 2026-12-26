@@ -13,20 +13,20 @@ estimated_minutes: 28
 references:
   - title: "OpenAI Agents SDK — Documentation"
     url: "https://openai.github.io/openai-agents-python/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI — New tools for building agents (Agents SDK)"
     url: "https://openai.com/index/new-tools-for-building-agents/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "A2A Protocol Specification"
     url: "https://a2a-protocol.org/latest/specification/"
   - title: "Agent Skills Specification"
     url: "https://agentskills.io/specification"
   - title: "OpenAI Agents SDK: Handoffs"
     url: "https://openai.github.io/openai-agents-python/handoffs/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
   - title: "OpenAI Agents SDK: Guardrails"
     url: "https://openai.github.io/openai-agents-python/guardrails/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
 ---
 
 ## 두 가지 협업 모델
@@ -57,9 +57,9 @@ OpenAI Agents SDK는 핸드오프 패턴을 일급(first-class) 프리미티브�
 
 **Agent**: 특정 역할과 도구, 지시를 가진 LLM 실행 단위다. 자체 루프를 가지며 `handoffs` 목록에 다른 에이전트를 지정해 피어 위임을 선언할 수 있다.
 
-**Handoff**: 에이전트가 다른 에이전트에게 제어권을 넘기는 메커니즘이다. 단순히 결과를 반환하는 것이 아니라 **실행 컨텍스트 자체를 이양**한다. 수신 에이전트는 이전 에이전트의 컨텍스트(대화 히스토리)를 이어받아 작업을 계속한다.
+**Handoff**: 에이전트가 다른 에이전트에게 제어권을 넘기는 메커니즘이다. 단순히 결과를 반환하는 것이 아니라 **제어권과 기본적으로 대화 히스토리를 이양**한다. 수신 에이전트는 이전 에이전트의 컨텍스트(대화 히스토리)를 이어받아 작업을 계속한다.
 
-**Guardrail**: 실행의 입력과 출력을 검사한다. 코드나 다른 모델을 사용할 수 있으므로 본질적으로 결정론적인 것은 아니다. 병렬 입력 검사가 끝나기 전에 도구가 실행될 수 있다. 행동이 대기해야 한다면 차단 모드를 사용하고 민감한 도구는 별도로 인가한다. 입력 가드레일은 첫 에이전트, 출력 가드레일은 최종 응답 에이전트에 적용된다.
+**가드레일(Guardrail)**은 코드나 다른 모델을 사용해 실행의 입력과 출력을 검사한다. 일반적인 한 번의 실행에서는 첫 에이전트의 입력과 최종 응답을 만든 에이전트의 출력을 검사한다. 실행 중 새 입력을 받는 경우에는 응답 후보를 만든 에이전트마다 출력 검사가 실행될 수 있다. 병렬 입력 검사가 끝나기 전에 도구가 실행될 수 있으므로 검사 통과가 선행 조건이면 차단 모드를 쓴다. 민감한 도구는 호출 직전에 별도로 인가한다.
 
 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
 
@@ -95,7 +95,7 @@ triage_agent = Agent(
 result = Runner.run_sync(triage_agent, user_message)
 ```
 
-핸드오프는 기본적으로 대화 이력을 전달하지만 지원되는 history filter로 수신 내용을 제한할 수 있다. 서버가 관리하는 이력은 필터 제약이 다르다. 엄격한 정보 분리가 필요하면 선택한 입력으로 별도 run을 만들고 원래 서버 대화 ID를 재사용하지 않는다.
+핸드오프는 기본적으로 대화 이력을 전달하지만 지원되는 history filter로 수신 내용을 제한할 수 있다. 서버가 관리하는 이력은 필터 제약이 다르다. 엄격한 정보 분리가 필요하면 선택한 입력으로 별도 run을 만들고 원래 서버 대화 ID를 재사용하지 않는다. 실행을 재개하기 전에 새 입력이 들어오면 현재 활성 에이전트의 가드레일을 적용한다. 핸드오프 후 수신 에이전트의 입력 검사는 따로 설정할 수도 있다.
 
 ## 핸드오프가 적합한 경우
 
@@ -115,13 +115,13 @@ result = Runner.run_sync(triage_agent, user_message)
 
 **작업 계획이 동적으로 변할 때**: 오케스트레이터는 워커 결과를 받아볼 때마다 다음 서브태스크를 조정할 수 있다. 핸드오프 체인은 이런 동적 계획 수정이 어렵다.
 
-## 두 모델의 조합
-
 ## A2A와 Agent Skills의 위치
 
 핸드오프와 디스패치는 한 시스템 안의 제어 흐름 패턴이다. **A2A**는 서로 다른 팀·런타임에 배포된 독립 에이전트가 능력을 알리고 태스크·상태·산출물을 교환해야 할 때 쓰는 상호운용성 계약이다. MCP가 도구·데이터 연결을 다룬다면 A2A는 에이전트 간 위임을 다룬다. 내부 함수 호출을 A2A로 바꿀 필요는 없다.
 
 **Agent Skills**는 특정 업무의 지침·스크립트·참조 자료를 재사용 가능한 묶음으로 만든다. A2A가 “어느 에이전트에게 위임할지”라면 Skills는 “수신 에이전트가 어떤 절차와 자원을 사용할지”다. 두 경우 모두 권한, 입력·출력 형식, 버전을 명시해야 한다.
+
+## 두 모델의 조합
 
 실제 시스템에서는 두 패턴을 조합하는 경우가 많다. 최상위 레이어에서는 오케스트레이터가 병렬 디스패치를 관리하고, 각 워커 내부에서는 핸드오프를 통해 세부 전문 에이전트로 위임하는 구조다.
 

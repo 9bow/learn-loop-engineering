@@ -5,7 +5,7 @@ sidebar:
   order: 5
 learning_objectives:
   - "JIT 검색과 RAG 사전 로딩의 차이를 설명하고 각각의 적합한 상황을 구분할 수 있다"
-  - "신선 컨텍스트 전략이 맥락 부패를 어떻게 원천 차단하는지 이해한다"
+  - "신선 컨텍스트로 대화 잡음을 줄이는 방법과 한계를 설명할 수 있다"
   - "파일 경로·식별자를 stable context로 유지하고 내용을 JIT 로드하는 패턴을 구현할 수 있다"
 prerequisites:
   - "5-3-compaction"
@@ -13,16 +13,16 @@ estimated_minutes: 32
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Geoffrey Huntley — Ralph Wiggum as a software engineer"
     url: "https://ghuntley.com/ralph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Geoffrey Huntley — everything is a ralph loop"
     url: "https://ghuntley.com/loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "OpenAI — Unrolling the Codex agent loop"
     url: "https://openai.com/index/unrolling-the-codex-agent-loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## 두 가지 정보 로딩 철학
@@ -84,13 +84,13 @@ def jit_context(file_list: list[str]) -> list:
 
 ## 신선 컨텍스트(Fresh Context) 전략
 
-**신선 컨텍스트** 전략은 맥락 부패 문제를 압축(compaction)으로 해결하는 대신 **원천 차단**한다. 매 루프 이터레이션 또는 매 루프 사이클 시작 시 컨텍스트를 초기화하고, 지속할 정보만 안정적인 소스(파일)로부터 새로 주입한다.
+**신선 컨텍스트** 전략은 맥락 부패 문제를 압축(compaction)으로 해결하는 대신 **줄이는 데 도움을 준다**. 매 루프 이터레이션 또는 매 루프 사이클 시작 시 컨텍스트를 초기화하고, 지속할 정보만 안정적인 소스(파일)로부터 새로 주입한다.
 
 Geoffrey Huntley가 "Ralph" 패턴으로 정리한 이 접근은 그 극단적 형태를 잘 보여준다.
 
 ```bash
 while :; do
-  cat PROMPT.md | claude-code
+  cat PROMPT.md | claude-code  # historical sketch; see Chapter 12-3 for bounded current usage
 done
 ```
 
@@ -98,7 +98,7 @@ done
 
 1. **매 이터레이션 컨텍스트 초기화.** 이전 루프의 컨텍스트가 다음 루프로 이어지지 않는다.
 2. **PROMPT.md가 stable context.** 모든 중요한 지시, 목표, 상태가 PROMPT.md 파일에 담겨 있다.
-3. **모델은 매번 새 눈으로 작업을 본다.** 이전 루프의 잘못된 추론이 누적되지 않는다.
+3. **모델은 매번 새 눈으로 작업을 본다.** 이전 대화는 제거되지만 잘못된 파일 상태나 메모는 이어질 수 있다.
 
 ```python
 # 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
@@ -106,9 +106,9 @@ done
 def ralph_loop(prompt_file: str = "PROMPT.md"):
     """
     신선 컨텍스트 전략: 매 이터레이션마다 컨텍스트를 초기화.
-    맥락 부패가 누적될 수 없다.
+    파일과 노트에 기록한 오류는 남을 수 있다.
     """
-    while True:
+    for _ in range(10):
         # 매번 PROMPT.md에서 최신 지시 로드 (신선 컨텍스트)
         prompt = read_file(prompt_file)
 
@@ -121,7 +121,8 @@ def ralph_loop(prompt_file: str = "PROMPT.md"):
 
         # 다음 이터레이션 조건 확인
         if is_done():
-            break
+            return
+    raise RuntimeError("Iteration budget exhausted")
 ```
 
 ## 신선 컨텍스트 전략의 전제 조건
@@ -136,8 +137,8 @@ def ralph_loop(prompt_file: str = "PROMPT.md"):
 |------|----------|-------------|------------|
 | 누적 컨텍스트 | 높음 | 낮음 | 낮음 |
 | Compaction | 중간 | 중간 | 중간 |
-| 신선 컨텍스트 | 없음 | 높음 (설계 잘못 시) | 중간 |
-| JIT + 신선 컨텍스트 | 없음 | 낮음 (설계 잘 됐을 때) | 높음 |
+| 신선 컨텍스트 | 줄일 수 있음 | 높음 (설계 잘못 시) | 중간 |
+| JIT + 신선 컨텍스트 | 줄일 수 있음 | 낮음 (설계 잘 됐을 때) | 높음 |
 
 ## 언제 어느 전략을 쓸까
 

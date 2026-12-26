@@ -13,19 +13,19 @@ estimated_minutes: 32
 references:
   - title: "Yao et al. — ReAct: Synergizing Reasoning and Acting in Language Models (arXiv:2210.03629)"
     url: "https://arxiv.org/abs/2210.03629"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "Geoffrey Huntley — Ralph Wiggum as a software engineer"
     url: "https://ghuntley.com/ralph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Addy Osmani: Loop Engineering"
     url: "https://addyosmani.com/blog/loop-engineering/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
 ---
 
 ## 이정표 요약
@@ -47,7 +47,7 @@ references:
 에이전틱 루프 발전 연표
 ──────────────────────────────────────────────────────────────
 2022.10  ReAct 논문 — Thought·Act·Observe 패턴 공식화
-         ALFWorld +34%, WebShop +10% (RL 기준선 대비)
+         ALFWorld 모방학습 대비 +34%p, WebShop 강화학습 대비 +10%p
 
 2023.03  AutoGPT / BabyAGI 바이럴
          무한 루프·환각 누적의 실패 모드 전면 노출
@@ -70,7 +70,7 @@ references:
 
 Shunyu Yao 등이 발표한 ReAct(arXiv:2210.03629)는 **추론(Reasoning)** 과 **행동(Acting)** 을 교차로 수행하는 패턴을 처음으로 체계화했다. 핵심 아이디어는 간단하다. 모델이 "Thought(생각) → Act(행동) → Observe(관찰)"을 반복하며 문제를 풀게 하면, 추론만 하거나 행동만 할 때보다 훨씬 좋은 결과가 나온다는 것이다.
 
-실험 결과는 설득력 있었다. ALFWorld 태스크에서 강화학습(RL) 기준선 대비 절대값 +34%, WebShop에서 +10%를 기록했다. 모델이 중간 과정을 언어로 표현하면서 추론의 궤적이 사람이 읽을 수 있는 형태로 남는 것도 큰 장점이었다. ReAct는 이후 거의 모든 에이전틱 프레임워크의 기본 패턴이 됐다.
+실험 결과는 설득력 있었다. 논문에서 ALFWorld 성공률은 모방학습 기준선보다 34%p, WebShop 성공률은 강화학습 기준선보다 10%p 높았다. 모델이 중간 과정을 언어로 표현하면서 추론의 궤적이 사람이 읽을 수 있는 형태로 남는 것도 큰 장점이었다. ReAct는 이후 거의 모든 에이전틱 프레임워크의 기본 패턴이 됐다.
 
 ## 2023.03 — AutoGPT와 BabyAGI: 흥분과 실패
 
@@ -95,11 +95,11 @@ OpenAI의 Lilian Weng은 2023년 6월 "LLM Powered Autonomous Agents"라는 블�
 Geoffrey Huntley가 공개한 Ralph 기법은 에이전틱 루프를 가장 단순한 형태로 환원했다.
 
 ```bash
-# Ralph의 핵심 루프 — 이 단순함이 요점이다
+# 당시의 구조를 보여 주는 예시다. 실행 한도를 둔 예제는 12-3장을 참고한다.
 while :; do cat PROMPT.md | claude-code; done
 ```
 
-겉보기에는 너무 단순하지만, 이 안에 중요한 원칙들이 담겨 있다. 매 이터레이션마다 컨텍스트를 초기화(신선 컨텍스트)하고, 안정적인 스펙 문서(PROMPT.md)를 매번 재주입하고, 루프당 한 가지 목표만 추구한다. 환각이 누적되는 문제를 컨텍스트를 버리는 방식으로 해결했다. "루프를 돌리되, 루프를 단순하게 유지하라"는 반직관적 지혜였다.
+이 예시는 매 반복마다 대화를 새로 시작하고 PROMPT.md에서 한 가지 목표를 읽는다. 누적된 대화 잡음은 줄어도 파일과 노트에 남은 오류는 다음 반복에 영향을 준다. 실제로 실행할 때는 외부 검증과 횟수 제한으로 루프를 멈춰야 한다.
 
 ## 2026.06 — "Loop Engineering"이라는 설계 관점
 

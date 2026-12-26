@@ -1,10 +1,10 @@
 ---
 title: "50줄로 만드는 최소 에이전트 루프"
-description: 지금까지 배운 개념을 50줄 이하의 Python 코드로 구현합니다. while 루프, stop_reason 분기, max iteration 가드를 갖춘 최소 에이전트를 직접 만들어 봅니다.
+description: 지금까지 배운 개념을 50줄 이하의 Python 코드로 구현합니다. for 루프, stop_reason 분기, max iteration 가드를 갖춘 최소 에이전트를 직접 만들어 봅니다.
 sidebar:
   order: 5
 learning_objectives:
-  - "최소 에이전트 루프를 while 루프 + stop_reason 분기로 직접 구현할 수 있다"
+  - "최소 에이전트 루프를 for 루프 + stop_reason 분기로 직접 구현할 수 있다"
   - "max iteration 가드가 왜 반드시 필요한지 설명하고 구현할 수 있다"
   - "이 최소 루프를 확장하는 방향(도구 추가, 상태 관리, 가드레일)을 설명할 수 있다"
 prerequisites:
@@ -13,10 +13,10 @@ estimated_minutes: 35
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
 ---
 
 ## 왜 "최소"인가
@@ -25,7 +25,7 @@ references:
 
 이 챕터에서 만들 최소 에이전트는 세 가지 핵심 요소만 갖는다.
 
-1. **while 루프** — 모델 호출과 도구 실행을 반복한다.
+1. **for 루프** — 모델 호출과 도구 실행을 반복한다.
 2. **stop_reason 분기** — `end_turn`이면 종료, `tool_use`이면 계속한다.
 3. **max iteration 가드** — 루프가 무한히 돌지 않도록 상한을 강제한다.
 
@@ -37,9 +37,11 @@ references:
 MAX_ITERATIONS = 20
 
 
-def execute_tool(name, inputs):
+def execute_tool(name: str, inputs: dict) -> str:
     if name != "multiply":
         raise ValueError("Unknown tool")
+    if not isinstance(inputs, dict) or set(inputs) != {"a", "b"}:
+        raise ValueError("Expected exactly a and b")
     a, b = inputs["a"], inputs["b"]
     if any(type(x) is not int or abs(x) > 10**9 for x in (a, b)):
         raise ValueError("Use integers between -10**9 and 10**9")
@@ -116,6 +118,7 @@ multiply_tool = {
 # model is an application adapter, not a provider SDK client.
 # run_agent("Calculate 357 times 428", model, [multiply_tool])
 # Tool result: "152796"
+assert execute_tool("multiply", {"a": 357, "b": 428}) == "152796"
 ```
 
 ## 이 루프를 확장하는 다음 단계

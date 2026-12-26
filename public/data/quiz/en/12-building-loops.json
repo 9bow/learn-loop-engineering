@@ -16,28 +16,28 @@
     "question": "What is the role of the CLAUDE.md file in Claude Code?",
     "options": [
       "It controls the maximum number of loop iterations",
-      "It is a file-based persistent memory that reliably supplies the agent with project-related context",
+      "It supplies written project instructions and context across sessions",
       "It defines the list of available tools",
       "It stores user authentication credentials"
     ],
     "answer": 1,
-    "explanation": "Chapter 12-1 explains that CLAUDE.md is Claude Code's core persistent memory file, containing stable context such as project overview, coding style, and important constraints that the agent should reference in every iteration."
+    "explanation": "CLAUDE.md gives Claude project context, such as coding conventions and verification commands. It does not enforce permissions or store the entire execution state."
   },
   {
     "id": "q3",
-    "question": "Which statement captures the loop engineering philosophy Boris Cherny (Claude Code lead) articulated?",
+    "question": "What shift does Osmani's account of Cherny illustrate?",
     "options": [
-      "\"Better prompts make better agents.\"",
-      "\"Maximizing the context window eliminates the need for agents.\"",
-      "\"Multi-agent systems are always better than single agents.\"",
-      "\"I don't prompt Claude anymore. I write loops and let it figure out what to do. My job is to write the loop.\""
+      "Better prompts guarantee agents",
+      "Context makes tools unnecessary",
+      "Multi-agent always wins",
+      "Design the loops and verification that repeatedly call agents"
     ],
     "answer": 3,
-    "explanation": "Chapter 12-1 cites Boris Cherny's quote: \"I don't prompt Claude anymore. I run loops and let it figure out what to do. My job is to write the loop.\" — representing the loop engineering paradigm."
+    "explanation": "This is a paraphrase of a practitioner example, not a verbatim quotation or universal definition."
   },
   {
     "id": "q4",
-    "question": "What resolution rate did SWE-agent record on SWE-bench at initial publication?",
+    "question": "What pass@1 rate did the original SWE-agent paper report on SWE-bench?",
     "options": [
       "5.2%",
       "12.5%",
@@ -45,7 +45,7 @@
       "50.0%"
     ],
     "answer": 1,
-    "explanation": "Chapter 12-2 states that SWE-agent recorded 12.5% on SWE-bench at initial publication — a significant figure demonstrating the practical potential of agentic loops at the time."
+    "explanation": "The paper reports 12.5% on SWE-bench. The 87.7% rate in the same paper belongs to HumanEvalFix, a different benchmark."
   },
   {
     "id": "q5",

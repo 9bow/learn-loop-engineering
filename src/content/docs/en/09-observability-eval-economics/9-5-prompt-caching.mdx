@@ -13,20 +13,20 @@ estimated_minutes: 28
 references:
   - title: "Anthropic — Prompt caching"
     url: "https://www.anthropic.com/news/prompt-caching"
-    accessed: "2026-06-30"
+    accessed: "2026-12-26"
   - title: "OpenAI — Unrolling the Codex agent loop"
     url: "https://openai.com/index/unrolling-the-codex-agent-loop/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Anthropic: Prompt caching API guide"
     url: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
 ---
 
 ## How the KV Cache Works
 
 A transformer model computes Key and Value matrices for each token in the input sequence — these are the KV matrices at the heart of the attention mechanism. Recomputing them from scratch on every request is wasteful when the same prefix appears repeatedly. The **KV cache** stores these matrices so that, on the next request, any prefix that is already cached can be reused without recomputation.
 
-There is one strict condition: **the prefix must be byte-for-byte identical**. Every token from the very beginning of the input to the cached boundary must exactly match the previous request. If even one token differs, the cache is invalidated from that position forward.
+There is one strict condition: **the prefix content and token sequence must match**. Every token from the very beginning of the input to the cached boundary must exactly match the previous request. If even one token differs, the cache is invalidated from that position forward.
 
 For agent loops this implies a foundational design principle: **content that never changes — system prompt, tool definitions — belongs at the front; content that changes every iteration — conversation history, tool results — belongs at the back**.
 
@@ -43,6 +43,8 @@ Anthropic supports automatic caching through top-level `cache_control` and expli
 The current pricing table lists lower read multipliers for some models. Use the selected model's price and minimum cacheable length. A stable prefix alone does not guarantee a hit: lifetime, routing, and cache availability also matter.
 
 For N equal-sized uses, write multiplier w, and read multiplier r, cached cost is `w + (N - 1)r` base-price units. Uncached cost is N units. With w = 1.25 and r = 0.1, two requests cost 1.35 units instead of 2. One subsequent hit already saves money. With a 1-hour write at w = 2, three requests cost 2.2 units instead of 3. These examples exclude changed suffixes and output tokens.
+
+A one-hour write followed by just one hit costs 2.1 units, more than two uncached requests at 2 units. Ten requests with the same prefix can yield one write and at most nine hits. Each hit refreshes the lifetime, so measure the gaps between requests.
 
 ## Optimizing Cache Hit Rate Inside a Loop
 
@@ -80,7 +82,7 @@ def build_cached_messages(
         }
     ]
 
-    # Tool definitions: static, so place immediately after system prompt
+    # API serialization orders tools before system and messages; keep definitions stable
     # and never change them mid-loop (any change invalidates the cache here)
 
     # Conversation history: dynamic, no cache marker
@@ -93,13 +95,13 @@ def build_cached_messages(
 
 Several common mistakes destroy cache hit rates.
 
-**Changing the tool list mid-loop**: Dynamically adding or removing tools during a loop invalidates all cache entries from the tool definitions onward. Fix the tool list before the loop starts and never modify it while the loop is running.
+**Changing the tool list mid-loop**: Dynamically adding or removing tools during a loop invalidates all cache entries from the tool definitions onward. Keep the tool list stable where possible; required tool changes take priority over cache savings.
 
-**MCP server reconnection**: If an MCP (Model Context Protocol) server exposes new tools while a loop is in progress, the tool definitions change and the cache breaks. Initialize and lock the MCP session before the loop starts.
+**MCP server reconnection**: If an MCP (Model Context Protocol) server exposes new tools while a loop is in progress, the tool definitions change and the cache breaks. Cache stability concerns serialized tool definitions; MCP 2026-07-28 is stateless and does not require an initialized session. Refresh tools when correctness requires it and measure the cache cost.
 
 **Injecting timestamps into the system prompt**: Placing the current time in the system prompt means the prefix changes on every request and the cache always misses. Dynamic information belongs in conversation messages, not the system prompt.
 
-**Switching models mid-loop**: A different model has an empty KV cache of its own. Use the same model throughout the entire loop.
+**Switching models mid-loop**: Do not assume that a different model can reuse the previous model’s cache. Weigh any improvement in quality or price against the cost of losing hits.
 
 ## The Codex Loop Caching Pattern
 

@@ -13,13 +13,16 @@ estimated_minutes: 32
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "LangGraph docs"
     url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
   - title: "Simon Willison — Designing Agentic Loops"
     url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
-    accessed: "2026-06-30"
+    accessed: "2026-10-05"
+  - title: "LangGraph — Interrupts"
+    url: "https://docs.langchain.com/oss/python/langgraph/interrupts"
+    accessed: "2026-12-26"
 ---
 
 ## Is Full Automation Always the Right Answer?
@@ -98,7 +101,9 @@ def dangerous_action_node(state: dict) -> dict:
     return {**state, "last_result": result}
 ```
 
-When LangGraph's **checkpointer** is combined with `interrupt()`, loop state is persisted to a database while waiting — indefinitely if needed. Even if the human responds hours later, the loop state is preserved and ready to resume.
+For long waits, connect the LangGraph checkpointer to durable storage and check that its retention period covers the expected wait.
+
+Resume with `graph.invoke(Command(resume=decision), config)` and the same `thread_id`. The interrupted node restarts from its beginning, so code before `interrupt()` runs again. Put irreversible effects after approval or in a separate task/node, and make replayed effects idempotent. An in-memory saver does not survive process restarts.
 
 ## Idempotency: The Precondition for HITL
 
