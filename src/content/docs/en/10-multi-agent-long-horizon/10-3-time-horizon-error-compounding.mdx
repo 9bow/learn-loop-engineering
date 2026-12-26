@@ -1,10 +1,10 @@
 ---
 title: "METR Time Horizon and Error Compounding"
-description: Analyze METR's findings on the doubling-every-seven-months law of AI task length capability, and examine the mathematics of how errors compound exponentially in long loops.
+description: Interpret METR time horizons using human task durations and success probabilities, then estimate how errors compound across steps.
 sidebar:
   order: 3
 learning_objectives:
-  - "Explain METR's measurement methodology and the meaning of the seven-month doubling law"
+  - "Explain METR's measurement methodology and the limits of the historical doubling estimate"
   - "Calculate the practical implications of the error compounding formula p^n"
   - "Derive strategies that reduce error compounding in long-horizon loop design"
 prerequisites:
@@ -19,14 +19,16 @@ references:
     accessed: "2026-06-30"
   - title: "METR: Task-Completion Time Horizons, updated September 8, 2026"
     url: "https://metr.org/time-horizons/"
-    accessed: "2026-10-23"
+    accessed: "2026-12-26"
 ---
 
 ## METR's Question: How Long a Task Can an AI Complete?
 
 Most existing benchmarks for AI agent capability evaluate tasks that complete in minutes. But real software engineering, research analysis, and business process automation involve tasks that take hours, days, or weeks. METR (Model Evaluation and Threat Research) confronted this question directly by systematically measuring **the task length an AI can complete at 50% reliability**.
 
-The **measurement methodology** is straightforward. Task length is defined by how long a human expert takes to complete the same task. An AI agent is then given the identical task and checked for success on 50% or more of attempts. The "50% reliability completion length" is the core metric.
+METR fits a logistic curve across tasks using human expert completion time and observed agent outcomes. Read the duration at which predicted success reaches 50% or 80%. For example, a hypothetical agent might have a 50% horizon of two hours and an 80% horizon of thirty minutes. For a team requiring 80% success, the second estimate is relevant. Neither figure sets a runtime limit.
+
+[METR's public chart](https://metr.org/time-horizons/) lists September 8, 2026 as its last update and says it is no longer actively maintained. Record the date, task suite and reliability threshold with any figure you use.
 
 ## The Historical Seven-Month Fit
 

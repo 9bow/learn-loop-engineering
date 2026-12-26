@@ -1,15 +1,15 @@
 [
   {
     "id": "q1",
-    "question": "What performance improvement did Anthropic's multi-agent research system achieve compared to a single Claude Opus agent?",
+    "question": "Why can we not divide the reported 90.2% improvement by the 15-fold token use to estimate efficiency?",
     "options": [
-      "~90.2%",
-      "~50%",
-      "~150%",
-      "~200%"
+      "The two figures use different baselines.",
+      "The evaluation did not include any agents.",
+      "Chat interactions use no tokens.",
+      "All runs used the same token budget."
     ],
     "answer": 0,
-    "explanation": "Chapter 10-1 states that Anthropic's multi-agent research system achieved a 90.2% performance improvement over a single Claude Opus agent."
+    "explanation": "Performance was compared with one Opus 4 agent. Token usage was compared with chat."
   },
   {
     "id": "q2",
@@ -142,5 +142,17 @@
     ],
     "answer": 1,
     "explanation": "Chapter 10-5 explains that LangGraph's core features are defining agent workflows as graphs, persisting state via a checkpointer, and supporting human intervention with interrupt()."
+  },
+  {
+    "id": "q13",
+    "question": "What does an 80% time horizon of 30 minutes mean?",
+    "options": [
+      "The agent stops after 30 minutes.",
+      "The agent always solves 80% of an issue.",
+      "Every task takes the agent 30 minutes.",
+      "Predicted success is 80% on tasks taking a human expert 30 minutes."
+    ],
+    "answer": 3,
+    "explanation": "The horizontal axis describes human expert task time. The curve estimates agent success probability."
   }
 ]

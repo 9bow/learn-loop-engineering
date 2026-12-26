@@ -1,7 +1,7 @@
 [
   {
     "id": "q1",
-    "question": "OpenTelemetry gen_ai 컨벤션에서 에이전트 루프 전체를 감싸는 루트 스팬(span) 유형은?",
+    "question": "9-1장 예시에서 에이전트 호출을 나타내는 연산 이름은?",
     "options": [
       "chat",
       "execute_tool",
@@ -9,7 +9,7 @@
       "gen_ai_loop"
     ],
     "answer": 2,
-    "explanation": "챕터 9-1에서 gen_ai 스팬의 세 가지 유형은 invoke_agent(루트 스팬), chat(모델 호출 스팬), execute_tool(도구 실행 스팬)이라고 설명합니다."
+    "explanation": "invoke_agent는 HTTP 서버 스팬의 자식일 수도 있다. 연산 이름만으로 루트 여부를 판단할 수 없다."
   },
   {
     "id": "q2",
@@ -166,5 +166,17 @@
     ],
     "answer": 1,
     "explanation": "pass@k는 한 번 이상 성공을, pass^k는 k번 모두 성공을 측정한다. 시도 예산과 상관된 실패를 함께 보고한다."
+  },
+  {
+    "id": "q15",
+    "question": "OpenAI 재검토에서 확인한 테스트 설계와 문제 설명의 결함 비율을 전체에 적용할 수 없는 이유는?",
+    "options": [
+      "모델이 일관되게 풀기 어려운 138개를 골랐다.",
+      "500개 전부를 조사했다.",
+      "단 하나의 패치만 검사했다.",
+      "테스트를 전혀 확인하지 않았다."
+    ],
+    "answer": 0,
+    "explanation": "어려운 과제에 집중한 표본이므로 전체 문제의 결함 비율을 추정하기 어렵다."
   }
 ]

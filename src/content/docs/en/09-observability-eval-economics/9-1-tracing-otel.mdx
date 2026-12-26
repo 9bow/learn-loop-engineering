@@ -21,11 +21,14 @@ references:
     url: "https://www.anthropic.com/engineering/multi-agent-research-system"
     accessed: "2026-06-30"
   - title: "OpenTelemetry: GenAI agent spans, Development"
-    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md"
-    accessed: "2026-10-23"
+    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/invoke-agent.md"
+    accessed: "2026-12-26"
+  - title: "OpenTelemetry: Client agent invocations"
+    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/client-invoke-agent.md"
+    accessed: "2026-12-26"
   - title: "OpenTelemetry: MCP conventions, Development"
-    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/mcp.md"
-    accessed: "2026-10-23"
+    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/mcp/README.md"
+    accessed: "2026-12-26"
 ---
 
 ## Why Agent Loops Need Specialized Tracing
@@ -34,13 +37,13 @@ A standard HTTP request is straightforward: one request arrives, gets processed,
 
 OpenTelemetry addresses this problem by defining **gen_ai semantic conventions**. Even when the model provider, framework, and tool execution layer are each written by different teams, using the same attribute names lets every span be unified into a single trace tree for inspection.
 
-As of October 23, 2026, GenAI conventions live in the separate OpenTelemetry `semantic-conventions-genai` repository. Agent spans remain in Development status. Pin the convention and instrumentation versions together. Do not present this schema as a stable compatibility contract.
+As of December 26, 2026, GenAI conventions live in the separate OpenTelemetry `semantic-conventions-genai` repository. Agent spans remain in Development status. Pin the convention and instrumentation versions together. Do not present this schema as a stable compatibility contract.
 
 The following tree shows one possible application structure, not every supported span type. Use `INTERNAL` for an in-process agent and `CLIENT` for a remote agent call. Model operations can use `chat` or `generate_content`, depending on the API. Record the operation that actually occurs.
 
 ## The gen_ai Span Hierarchy
 
-The OpenTelemetry gen_ai conventions model an agent loop with three span types.
+This trace starts with an agent invocation. If an HTTP handler had already started a server span, the `invoke_agent` span would be its child. A turn that answers directly produces no `execute_tool` span.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -70,7 +73,7 @@ The **invoke_agent span** wraps the entire lifetime of an agent loop. It opens w
 
 | Attribute | Span Type | Example Value |
 |---|---|---|
-| `gen_ai.provider.name` | all | `"anthropic"`, `"openai"` |
+| `gen_ai.provider.name` | model client | `"anthropic"`, `"openai"` |
 | `gen_ai.operation.name` | all | `"invoke_agent"`, `"chat"`, `"execute_tool"` |
 | `gen_ai.request.model` | chat | `"claude-sonnet-4-5"` |
 | `gen_ai.agent.name` | invoke_agent | `"research_agent"` |
@@ -85,7 +88,7 @@ The **invoke_agent span** wraps the entire lifetime of an agent loop. It opens w
 
 When an agent loop calls an external API, communicates with an MCP (Model Context Protocol) server, or delegates to a sub-agent over HTTP, the root trace ID must travel with the request so that all spans end up in a single trace tree. The W3C `traceparent` header fills this role.
 
-The `traceparent` header format is `{version}-{trace_id}-{parent_span_id}-{flags}`. When a tool inside an agent loop makes an outbound HTTP call and includes this header, the remote service can create its own spans with the same `trace_id` as the parent, stitching everything together.
+The `traceparent` header format is `{version}-{trace_id}-{parent_span_id}-{flags}`. When a tool inside an agent loop makes an outbound HTTP call and includes this header, the receiving service can keep the same `trace_id` and use the incoming `parent_span_id` as the parent of its new span.
 
 This is a conceptual pseudocode example; actual API signatures may differ.
 
@@ -100,16 +103,17 @@ def run_agent_loop(task: str, tools: list) -> str:
     with tracer.start_as_current_span(
         "invoke_agent",
         attributes={
-            "gen_ai.provider.name": "anthropic",
             "gen_ai.operation.name": "invoke_agent",
             "gen_ai.agent.name": "research_agent",
         }
     ) as agent_span:
         messages = [{"role": "user", "content": task}]
-        while True:
+        for _ in range(8):
             with tracer.start_as_current_span(
                 "chat",
+                kind=trace.SpanKind.CLIENT,
                 attributes={
+                    "gen_ai.provider.name": "anthropic",
                     "gen_ai.operation.name": "chat",
                     "gen_ai.request.model": "claude-sonnet-4-5",
                 }
@@ -127,7 +131,11 @@ def run_agent_loop(task: str, tools: list) -> str:
             if response.stop_reason == "end_turn":
                 return response.content
 
+            if not response.tool_calls:
+                raise RuntimeError("Unexpected stop without tool calls")
+            messages.append(assistant_message(response))
             for tool_call in response.tool_calls:
+                authorize(tool_call, tools)
                 with tracer.start_as_current_span(
                     "execute_tool",
                     attributes={
@@ -141,6 +149,7 @@ def run_agent_loop(task: str, tools: list) -> str:
                     propagator.inject(carrier)
                     result = execute_tool(tool_call, headers=carrier)
                     messages.append(tool_result(tool_call.id, result))
+        raise RuntimeError("Turn budget exhausted")
 ```
 
 ## Tracing MCP Servers

@@ -11,6 +11,9 @@ prerequisites:
   - "9-2-trajectory-vs-final"
 estimated_minutes: 30
 references:
+  - title: "OpenAI: Why we no longer evaluate SWE-bench Verified"
+    url: "https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/"
+    accessed: "2026-12-26"
   - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
     url: "https://arxiv.org/abs/2405.15793"
     accessed: "2026-06-30"
@@ -55,6 +58,12 @@ SWE-bench comes in several official forms.
 | SWE-bench Multilingual | 300 | tasks from 42 repositories across 9 languages |
 
 **SWE-bench Verified** is the most widely cited variant. Human annotators reviewed each issue to confirm the problem statement is unambiguous and the reference fix is reasonable. Leaderboard numbers depend on the model snapshot, evaluation harness, number of attempts, and time and cost budget, so they should not be quoted as a single measure of general ability.
+
+## Reading an audit without changing the denominator
+
+[OpenAI's review](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/) focused on 138 tasks that o3 did not solve consistently across 64 independent runs. Reviewers found serious flaws in the tests, the issue descriptions or both in **59.4% of those 138 tasks**. The selection favored difficult cases. Applying that rate to all 500 tasks would exaggerate what the audit can establish.
+
+Try two patches that both meet an issue's public requirements but use different internal helper names. If only one passes, inspect whether the test depends on an undocumented name. Record the benchmark result and the reviewer's assessment separately. For a release decision, rerun on fresh internal tasks with the same tool permissions and attempt budget.
 
 ## SWE-agent and the ACI Concept
 

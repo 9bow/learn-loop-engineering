@@ -1,7 +1,7 @@
 [
   {
     "id": "q1",
-    "question": "In the OpenTelemetry gen_ai convention, what is the root span type that wraps the entire agent loop?",
+    "question": "Which operation identifies the agent invocation in the trace shown in chapter 9-1?",
     "options": [
       "chat",
       "execute_tool",
@@ -9,7 +9,7 @@
       "gen_ai_loop"
     ],
     "answer": 2,
-    "explanation": "Chapter 9-1 explains that the three gen_ai span types are invoke_agent (root span), chat (model call span), and execute_tool (tool execution span)."
+    "explanation": "invoke_agent can be a child of an HTTP server span. The operation name does not determine whether it is the root."
   },
   {
     "id": "q2",
@@ -166,5 +166,17 @@
     ],
     "answer": 1,
     "explanation": "pass@k measures at least one success. pass^k measures success on all k trials. Report trial budgets and correlated failures."
+  },
+  {
+    "id": "q15",
+    "question": "Why does the 59.4% rate of flawed tests or issue descriptions apply only to the audited sample?",
+    "options": [
+      "The 138 issues were selected for inconsistent performance.",
+      "All 500 tasks were audited.",
+      "Only one patch was tested.",
+      "No test cases were inspected."
+    ],
+    "answer": 0,
+    "explanation": "The audit deliberately emphasized difficult tasks, so its rate cannot be applied to the entire set."
   }
 ]

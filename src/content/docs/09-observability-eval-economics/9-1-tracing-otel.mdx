@@ -21,11 +21,14 @@ references:
     url: "https://www.anthropic.com/engineering/multi-agent-research-system"
     accessed: "2026-06-30"
   - title: "OpenTelemetry: GenAI agent spans, Development"
-    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md"
-    accessed: "2026-10-23"
+    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/invoke-agent.md"
+    accessed: "2026-12-26"
+  - title: "OpenTelemetry: Client agent invocations"
+    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/client-invoke-agent.md"
+    accessed: "2026-12-26"
   - title: "OpenTelemetry: MCP conventions, Development"
-    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/mcp.md"
-    accessed: "2026-10-23"
+    url: "https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/mcp/README.md"
+    accessed: "2026-12-26"
 ---
 
 ## 왜 에이전트 루프에는 특별한 트레이싱이 필요한가
@@ -34,13 +37,13 @@ references:
 
 OpenTelemetry는 이 문제를 해결하기 위해 **gen_ai 시맨틱 컨벤션(semantic convention)**을 정의했다. 모델 공급자·프레임워크·도구 실행 레이어가 서로 다른 팀의 코드로 이뤄져 있더라도, 동일한 속성명을 사용하면 단일 추적(trace) 트리로 통합해 볼 수 있다.
 
-2026년 10월 23일 확인 기준 GenAI 컨벤션은 OpenTelemetry의 별도 `semantic-conventions-genai` 저장소로 이동했다. 에이전트 스팬은 아직 Development 상태다. 컨벤션과 계측 라이브러리 버전을 함께 고정하고, 안정화된 호환성 계약으로 설명하지 않는다.
+2026년 12월 26일 확인 기준 GenAI 컨벤션은 OpenTelemetry의 별도 `semantic-conventions-genai` 저장소로 이동했다. 에이전트 스팬은 아직 Development 상태다. 컨벤션과 계측 라이브러리 버전을 함께 고정하고, 안정화된 호환성 계약으로 설명하지 않는다.
 
 아래 트리는 가능한 애플리케이션 구조의 한 예이며 전체 스팬 유형 목록이 아니다. 프로세스 내부 에이전트에는 `INTERNAL`, 원격 호출에는 `CLIENT`를 사용한다. 모델 API에 따라 `chat` 또는 `generate_content` 같은 실제 동작을 기록한다.
 
 ## gen_ai 스팬 계층 구조
 
-OpenTelemetry gen_ai 컨벤션은 에이전트 루프를 세 가지 스팬 유형으로 모델링한다.
+아래 예시는 에이전트 호출에서 추적을 시작한다. 웹 요청을 처리하던 중 에이전트를 불렀다면 HTTP 서버 스팬이 부모가 되고, `invoke_agent`는 그 자식이 된다. 도구를 호출하지 않고 답을 냈다면 `execute_tool`도 생기지 않는다.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -70,7 +73,7 @@ OpenTelemetry gen_ai 컨벤션은 에이전트 루프를 세 가지 스팬 유�
 
 | 속성 | 스팬 유형 | 예시 값 |
 |---|---|---|
-| `gen_ai.provider.name` | 모두 | `"anthropic"`, `"openai"` |
+| `gen_ai.provider.name` | 모델 클라이언트 | `"anthropic"`, `"openai"` |
 | `gen_ai.operation.name` | 모두 | `"invoke_agent"`, `"chat"`, `"execute_tool"` |
 | `gen_ai.request.model` | chat | `"claude-sonnet-4-5"` |
 | `gen_ai.agent.name` | invoke_agent | `"research_agent"` |
@@ -85,7 +88,7 @@ OpenTelemetry gen_ai 컨벤션은 에이전트 루프를 세 가지 스팬 유�
 
 에이전트 루프가 외부 API를 호출하거나, MCP(모델 컨텍스트 프로토콜, Model Context Protocol) 서버와 통신하거나, 서브에이전트를 HTTP로 위임할 때, 루트 트레이스 ID를 함께 전달해야 모든 스팬이 하나의 추적 트리에 묶인다. W3C가 정의한 `traceparent` 헤더가 이 역할을 한다.
 
-`traceparent` 헤더 형식은 `{version}-{trace_id}-{parent_span_id}-{flags}` 구조다. 에이전트 루프에서 도구가 외부 HTTP를 호출할 때 이 헤더를 포함시키면, 도구 서버가 같은 trace_id를 부모로 하는 스팬을 생성할 수 있다.
+`traceparent` 헤더 형식은 `{version}-{trace_id}-{parent_span_id}-{flags}` 구조다. 에이전트 루프에서 도구가 외부 HTTP를 호출할 때 이 헤더를 포함시키면, 도구 서버가 같은 trace_id를 유지하고 전달받은 parent_span_id를 부모로 삼아 스팬을 생성할 수 있다.
 
 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
 
@@ -100,16 +103,17 @@ def run_agent_loop(task: str, tools: list) -> str:
     with tracer.start_as_current_span(
         "invoke_agent",
         attributes={
-            "gen_ai.provider.name": "anthropic",
             "gen_ai.operation.name": "invoke_agent",
             "gen_ai.agent.name": "research_agent",
         }
     ) as agent_span:
         messages = [{"role": "user", "content": task}]
-        while True:
+        for _ in range(8):
             with tracer.start_as_current_span(
                 "chat",
+                kind=trace.SpanKind.CLIENT,
                 attributes={
+                    "gen_ai.provider.name": "anthropic",
                     "gen_ai.operation.name": "chat",
                     "gen_ai.request.model": "claude-sonnet-4-5",
                 }
@@ -127,7 +131,11 @@ def run_agent_loop(task: str, tools: list) -> str:
             if response.stop_reason == "end_turn":
                 return response.content
 
+            if not response.tool_calls:
+                raise RuntimeError("Unexpected stop without tool calls")
+            messages.append(assistant_message(response))
             for tool_call in response.tool_calls:
+                authorize(tool_call, tools)
                 with tracer.start_as_current_span(
                     "execute_tool",
                     attributes={
@@ -141,6 +149,7 @@ def run_agent_loop(task: str, tools: list) -> str:
                     propagator.inject(carrier)
                     result = execute_tool(tool_call, headers=carrier)
                     messages.append(tool_result(tool_call.id, result))
+        raise RuntimeError("Turn budget exhausted")
 ```
 
 ## MCP 서버 트레이싱

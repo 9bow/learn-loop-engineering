@@ -11,6 +11,9 @@ prerequisites:
   - "9-2-trajectory-vs-final"
 estimated_minutes: 30
 references:
+  - title: "OpenAI: Why we no longer evaluate SWE-bench Verified"
+    url: "https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/"
+    accessed: "2026-12-26"
   - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
     url: "https://arxiv.org/abs/2405.15793"
     accessed: "2026-06-30"
@@ -24,7 +27,7 @@ references:
 
 ## SWE-bench란 무엇인가
 
-**SWE-bench**는 실제 GitHub 저장소에서 수집한 이슈와 그 이슈를 해결한 커밋 쌍으로 구성된 벤치마크다. 과거 인기 있는 Python 프로젝트에 실제로 제출된 버그 리포트나 기능 요청을 이슈로 사용하고, 그 이슈를 해결한 Pull Request의 diff를 정답으로 사용한다.
+**SWE-bench**는 실제 GitHub 저장소에서 수집한 이슈와 그 이슈를 해결한 커밋 쌍으로 구성된 벤치마크다. 과거 인기 있는 Python 프로젝트에 실제로 제출된 버그 리포트나 기능 요청을 이슈로 사용하고, 그 이슈를 해결한 풀 리퀘스트의 패치를 참고용으로 제공한다. 제출한 패치의 텍스트가 원본과 일치할 필요는 없다.
 
 에이전트의 점수는 단순하다. **에이전트가 생성한 코드 변경을 적용했을 때, 해당 이슈와 연관된 테스트 스위트가 모두 통과하면 그 이슈를 해결한 것으로 인정한다.** "그럴듯한 설명"이나 "비슷한 코드"는 통과가 아니다. 실제 테스트가 실행되고 통과해야 한다.
 
@@ -55,6 +58,12 @@ SWE-bench는 몇 가지 공식 변형이 있다.
 | SWE-bench Multilingual | 300개 | 9개 언어·42개 저장소의 태스크 |
 
 **SWE-bench Verified**는 인간 주석자가 직접 검토해 문제 설명이 명확하고 해결책이 합리적임을 확인한 500개의 이슈로 구성된다. 리더보드 수치는 모델 스냅샷, 평가 하니스, 시도 횟수, 시간·비용 예산에 따라 달라지므로 일반 능력의 단일 척도로 인용하지 않는다.
+
+## 감사 결과에서 분모 확인하기
+
+[OpenAI의 재검토](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/)는 o3가 64회의 독립 실행에서 일관되게 해결하지 못한 138개 문제를 대상으로 했다. **검토한 138개 중 59.4%**에서 테스트 설계나 문제 설명에 중대한 결함이 발견됐다. 어려운 사례를 골랐으므로 이 비율을 전체 500개에 그대로 적용할 수 없다.
+
+요구 사항은 똑같이 충족하지만 내부 함수 이름만 다른 패치 두 개를 떠올려 보자. 한쪽만 통과한다면 테스트가 명세에 없는 함수 이름을 요구하는지 살펴본다. 벤치마크 판정과 검토자의 판단을 따로 기록하고, 배포를 결정할 때는 새로 수집한 내부 과제에서도 같은 도구 권한과 시도 횟수로 평가한다.
 
 ## SWE-agent와 ACI의 등장
 
