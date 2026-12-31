@@ -97,15 +97,15 @@
   },
   {
     "id": "q9",
-    "question": "What is the best position in the context to place important instructions or constraints?",
+    "question": "According to chapter 5-2, where in the context is a good place for important instructions or constraints?",
     "options": [
       "In the middle portion of the context",
       "Near the front of the context (system prompt area)",
-      "Just before the end of the context",
+      "Anywhere, because position has no effect",
       "Between tool results"
     ],
     "answer": 1,
-    "explanation": "Chapter 5-2 explains that given the U-shaped attention curve, placing important instructions at the beginning of the context (system prompt) is most effective."
+    "explanation": "The study in chapter 5-2 found a U-shaped pattern: accuracy was higher when the relevant information was at the beginning or end and lower in the middle. So put important instructions at the front, in the system prompt. The size of the effect varies by model, so measure it."
   },
   {
     "id": "q10",

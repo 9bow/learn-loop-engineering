@@ -13,15 +13,15 @@
   },
   {
     "id": "q2",
-    "question": "In the Routing pattern, why must the classifier be fast and cheap?",
+    "question": "In the Routing pattern, what is the cost reason to keep the classifier cheap?",
     "options": [
-      "Because a slow classifier causes latency across the entire pipeline",
-      "Because using a frontier model as the classifier eliminates the cost advantage of routing",
+      "Because specialized pipelines are accurate only if the classifier is expensive",
+      "Because every request pays for the classifier, which reduces the savings from routing",
       "Because regulations require that only lightweight models be used for classifiers",
       "Because a faster routing step also improves the performance of specialized pipelines"
     ],
     "answer": 1,
-    "explanation": "Chapter 4-2 explains that since the core purpose of routing is cost and performance optimization, using an expensive model for the classifier eliminates the savings benefit."
+    "explanation": "Chapter 4-2 explains that the classifier runs on every request, so an expensive model reduces or cancels the savings from routing."
   },
   {
     "id": "q3",
@@ -40,12 +40,12 @@
     "question": "What is the key difference between the Orchestrator-Workers pattern and simple Parallelization (Sectioning)?",
     "options": [
       "Orchestrator-Workers can only run sequentially",
-      "In Orchestrator-Workers, subtasks are created dynamically based on previous worker results",
+      "The orchestrator decides the subtasks at runtime",
       "Orchestrator-Workers does not use an LLM",
       "Orchestrator-Workers must use only a single model"
     ],
     "answer": 1,
-    "explanation": "Chapter 4-4 explains that while Sectioning has a fixed split decided in advance, in Orchestrator-Workers the orchestrator dynamically determines the next subtask after reviewing previous worker results."
+    "explanation": "Chapter 4-4 explains that Sectioning fixes the split in advance, while in Orchestrator-Workers the orchestrator decides the subtasks at runtime from the input. An implementation with several rounds also uses previous worker results."
   },
   {
     "id": "q5",
@@ -111,13 +111,13 @@
     "id": "q10",
     "question": "What is the 'Evaluator Drift' failure mode in Evaluator-Optimizer?",
     "options": [
-      "A phenomenon where the evaluator gradually aligns with the generator's standards and scores continuously rise",
+      "The output fits only the rubric, so scores rise but real quality does not",
       "A phenomenon where the evaluator is too strict and the loop never terminates",
       "A phenomenon where the evaluator goes offline",
       "A communication latency between the evaluator and generator"
     ],
     "answer": 0,
-    "explanation": "Chapter 4-5 describes Evaluator Drift as a phenomenon where, as feedback repeats, the evaluator begins to align with the generator's standards, scores gradually rise, and the loop terminates even without real quality improvement."
+    "explanation": "Chapter 4-5 uses the name Evaluator Drift for this effect: accumulated feedback pushes the output toward the gaps in the rubric, so scores rise without a real gain in quality."
   },
   {
     "id": "q11",
@@ -136,12 +136,12 @@
     "question": "How does 'soft routing' differ from 'hard routing' in the Routing pattern?",
     "options": [
       "Soft routing is rule-based; hard routing is LLM-based",
-      "Soft routing blends the results of multiple pipelines with weighted scores, while hard routing selects only one pipeline",
+      "Soft routing sends the input to the top-K pipelines and merges the results or lets a person choose, while hard routing selects only one",
       "Soft routing is always cheaper",
       "Soft routing cannot run in parallel"
     ],
     "answer": 1,
-    "explanation": "Chapter 4-2 explains that hard routing has the classifier select a single pipeline, while soft routing runs multiple pipelines and blends results with confidence-based weights."
+    "explanation": "Chapter 4-2 explains that hard routing selects a single pipeline. Soft routing sends the input to the top-K categories and then merges the results or lets a person choose, at about K times the cost."
   },
   {
     "id": "q13",

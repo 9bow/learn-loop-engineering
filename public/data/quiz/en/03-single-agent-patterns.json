@@ -21,7 +21,7 @@
       "It is the stage that returns the final answer to the user"
     ],
     "answer": 1,
-    "explanation": "Chapter 3-1 describes the Thought stage as 'the model's linguistic working memo that is generated as tokens but does not call a tool.'"
+    "explanation": "Chapter 3-1 explains that a Thought is a working memo that the model writes as tokens. It does not call a tool or change the environment."
   },
   {
     "id": "q3",
@@ -45,7 +45,7 @@
       "98%"
     ],
     "answer": 2,
-    "explanation": "Chapter 3-2 states that Reflexion achieved 91% pass@1 on the HumanEval coding task."
+    "explanation": "Chapter 3-2 reports 91% pass@1 on HumanEval (Python). The agent revised its code several times with feedback from tests that it wrote itself and then submitted one final answer, so this is not the score of a single generation."
   },
   {
     "id": "q5",
