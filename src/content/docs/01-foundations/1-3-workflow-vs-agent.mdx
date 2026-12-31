@@ -13,7 +13,7 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Simon Willison — Designing Agentic Loops"
     url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
     accessed: "2026-10-05"
@@ -46,7 +46,7 @@ references:
   루프 횟수·도구 선택은 모델이 런타임에 결정.
 ```
 
-Anthropic은 이 두 가지를 상호 배타적인 범주가 아니라 **스펙트럼**으로 본다. 많은 실용적 시스템은 워크플로의 특정 단계 안에서 에이전트를 호출하거나, 에이전트가 하위 워크플로를 실행하는 혼합 구조를 취한다.
+Anthropic은 두 방식을 모두 **에이전틱 시스템**으로 묶되, 둘 사이에 중요한 구조적 차이가 있다고 구분한다. 실제 설계에서는 둘을 섞을 수 있다. 많은 실용적 시스템은 워크플로의 특정 단계 안에서 에이전트를 호출하거나, 에이전트가 하위 워크플로를 실행하는 혼합 구조를 취한다.
 
 ## 비교표: 언제 무엇을 선택할까
 
@@ -58,7 +58,7 @@ Anthropic은 이 두 가지를 상호 배타적인 범주가 아니라 **스펙�
 | 디버깅 난이도 | 쉬움 | 어려움 |
 | 적합 작업 | 반복·정형화된 프로세스 | 불확실·개방적 문제 |
 | 실패 모드 | 경로 설계 오류 | 루프 이탈·목표 표류 |
-| 비용 예측성 | 결정론적 | 이터레이션 수에 따라 가변 |
+| 비용 예측성 | 비교적 높음 (경로별 호출 수에 상한이 있음) | 이터레이션 수에 따라 가변 |
 
 ## "단순하게 시작하라" 원칙
 
@@ -96,6 +96,7 @@ def agent_handle(task: str, tools: list) -> str:
 
     while True:
         response = model.generate(messages, tools=tools)
+        messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason == "end_turn":
             return response.text
@@ -103,13 +104,13 @@ def agent_handle(task: str, tools: list) -> str:
         # 모델이 어떤 도구를 몇 번 쓸지 스스로 결정
         for call in response.tool_calls:
             result = execute_tool(call)
-            messages.append({"role": "tool", "content": result})
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
 ```
 
 워크플로 함수는 최대 두 번의 모델 호출이 발생한다. 에이전트 함수는 모델이 `end_turn`을 선언할 때까지 임의의 횟수로 반복한다.
 
 ## 혼합 접근: 현실의 시스템
 
-대부분의 프로덕션 에이전틱 시스템은 순수 워크플로도 순수 에이전트도 아니다. 예를 들어, 고객 서비스 시스템에서 "어떤 팀에 라우팅할지"는 워크플로로 정의하고, 라우팅된 이후 "구체적인 문제 해결"은 에이전트에게 맡기는 구조가 흔하다. Anthropic은 이를 "에이전트를 적절한 제약 안에 배치하라"는 원칙으로 요약한다.
+대부분의 프로덕션 에이전틱 시스템은 순수 워크플로도 순수 에이전트도 아니다. 예를 들어, 고객 서비스 시스템에서 "어떤 팀에 라우팅할지"는 워크플로로 정의하고, 라우팅된 이후 "구체적인 문제 해결"은 에이전트에게 맡기는 구조가 흔하다. Anthropic은 자율 에이전트를 샌드박스 환경에서 충분히 테스트하고 적절한 가드레일을 두라고 권고한다. 가드레일은 개발자가 설계하고, 그 안에서의 문제 해결은 에이전트에게 맡긴다.
 
 다음 챕터에서는 프롬프트 엔지니어링, 컨텍스트 엔지니어링, 루프 엔지니어링이 어떻게 서로를 흡수하며 발전해 왔는지 그 계보를 살펴본다.

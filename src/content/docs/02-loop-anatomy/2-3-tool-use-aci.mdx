@@ -12,8 +12,8 @@ prerequisites:
 estimated_minutes: 32
 references:
   - title: "Anthropic — Tool use documentation"
-    url: "https://docs.anthropic.com/en/docs/build-with-claude/tool-use"
-    accessed: "2026-10-05"
+    url: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"
+    accessed: "2026-12-31"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
     accessed: "2026-10-05"
@@ -26,6 +26,9 @@ references:
   - title: "Anthropic: Handle tool calls"
     url: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
     accessed: "2026-10-23"
+  - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
+    url: "https://arxiv.org/abs/2405.15793"
+    accessed: "2026-12-31"
 ---
 
 ## 도구가 루프를 "진짜"로 만든다
@@ -57,7 +60,7 @@ references:
             content: "def foo():\n    return lst[10]  # IndexError"}]
                           │
 [assistant] stop_reason: "end_turn"
-            text: "5번째 줄에 인덱스 오류가 있습니다. lst 크기를
+            text: "2번째 줄에 인덱스 오류가 있습니다. lst 크기를
                    먼저 확인하거나 예외 처리가 필요합니다."
 ───────────────────────────────────────────────────────────
 ```
@@ -66,7 +69,7 @@ references:
 
 ## 에이전트-컴퓨터 인터페이스(ACI) 설계 원칙
 
-사람과 컴퓨터 간 상호작용을 설계하는 HCI(Human-Computer Interface)처럼, 에이전트와 컴퓨터 간 인터페이스를 설계하는 것을 **ACI(Agent-Computer Interface)** 라고 부른다. Anthropic의 실전 경험에서 나온 ACI 설계 원칙들을 살펴보자.
+사람과 컴퓨터 간 상호작용을 설계하는 HCI(Human-Computer Interface)처럼, 에이전트와 컴퓨터 간 인터페이스를 설계하는 것을 **ACI(Agent-Computer Interface)** 라고 부른다. 이 용어는 [SWE-agent 논문](https://arxiv.org/abs/2405.15793)에서 나왔고, Anthropic도 자체 가이드에서 ACI에 HCI만큼 공을 들이라고 권한다. 두 자료에 공통되는 설계 원칙을 살펴보자.
 
 ### 원칙 1: 명확한 파라미터 이름과 설명
 

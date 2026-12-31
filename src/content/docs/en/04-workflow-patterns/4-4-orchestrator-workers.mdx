@@ -16,7 +16,7 @@ references:
     accessed: "2026-10-05"
   - title: "Anthropic — How we built our multi-agent research system"
     url: "https://www.anthropic.com/engineering/multi-agent-research-system"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
 ---
 
 ## The Limit of Static Pipelines: Tasks You Cannot Anticipate
@@ -66,14 +66,14 @@ This is distinct from plain Parallelization (Sectioning). In Sectioning, all sec
 
 ## The Four Elements of a Subtask Specification
 
-When the Orchestrator hands off a subtask to a Worker, an incomplete specification causes the Worker to go in the wrong direction. Based on Anthropic's multi-agent research system, a good subtask specification has four elements:
+When the Orchestrator hands off a subtask to a Worker, an incomplete specification causes the Worker to go in the wrong direction. Anthropic reports that each subagent in its research system needs an objective, an output format, guidance on tools and sources, and clear task boundaries. The table shows these four elements with examples:
 
 | Element | Description | Example |
 |---------|-------------|---------|
 | Goal | What must be achieved | "Collect annual revenue data for the last 3 years" |
-| Context | Where this subtask fits in the overall task | "Part of a financial analysis report for CEO presentation" |
-| Format | What form the result should be returned in | `{"year": ..., "revenue": ..., "growth_rate": ...}` |
-| Constraints | Scope, tool restrictions, trusted sources | "Official filings only; no estimates" |
+| Output format | What form the result should be returned in | `{"year": ..., "revenue": ..., "growth_rate": ...}` |
+| Guidance | Which tools and sources to use | "Use the filings search tool; official filings only" |
+| Boundaries | What this worker covers and what it leaves to others | "Revenue only; no competitor comparison, no estimates" |
 
 ### Python Implementation
 
@@ -87,17 +87,17 @@ from dataclasses import dataclass
 class SubTask:
     id: str
     goal: str
-    context: str
     output_format: str
-    constraints: str
+    guidance: str
+    boundaries: str
 
 async def worker_execute(model, tools: dict, subtask: SubTask) -> dict:
     """Worker: execute a single subtask and return the result."""
     prompt = (
         f"Goal: {subtask.goal}\n"
-        f"Context: {subtask.context}\n"
         f"Output format: {subtask.output_format}\n"
-        f"Constraints: {subtask.constraints}\n"
+        f"Tools and sources: {subtask.guidance}\n"
+        f"Boundaries: {subtask.boundaries}\n"
     )
     result = await run_react_loop_async(model, tools, prompt)
     return {"subtask_id": subtask.id, "result": result}

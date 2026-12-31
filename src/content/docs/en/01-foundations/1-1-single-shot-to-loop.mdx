@@ -12,7 +12,7 @@ estimated_minutes: 28
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Simon Willison — An LLM agent runs tools in a loop to achieve a goal"
     url: "https://simonwillison.net/2025/Sep/18/agents/"
     accessed: "2026-10-05"
@@ -49,7 +49,7 @@ The problems begin the moment a task demands **multiple steps of action and inte
 
 ## The Loop: Act, Observe, Reason Again
 
-The fix is conceptually simple: **instead of calling the model once and stopping, feed the result of each tool execution back into the model and repeat.** This is the **agentic loop**. Anthropic defines an agent as *"an LLM using tools in a loop based on environmental feedback."* Simon Willison condenses it further: *"An LLM agent runs tools in a loop to achieve a goal."*
+The fix is conceptually simple: **instead of calling the model once and stopping, feed the result of each tool execution back into the model and repeat.** This is the **agentic loop**. Anthropic writes that agents "are typically just LLMs using tools based on environmental feedback in a loop." Simon Willison condenses it further: *"An LLM agent runs tools in a loop to achieve a goal."*
 
 ```python
 # Single-shot: one call and done
@@ -59,6 +59,7 @@ answer = model.generate(prompt)
 messages = [user(task)]
 while True:
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))  # keep the reply that holds the tool requests
     if response.stop_reason == "end_turn":
         break                        # model declares completion
     for call in response.tool_calls:

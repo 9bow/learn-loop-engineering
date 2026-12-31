@@ -13,10 +13,10 @@ estimated_minutes: 30
 references:
   - title: "Simon Willison — Context engineering"
     url: "https://simonwillison.net/2025/Jun/27/context-engineering/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Addy Osmani — Loop Engineering"
     url: "https://addyosmani.com/blog/loop-engineering/"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "Andrej Karpathy / swyx — Software 3.0"
     url: "https://www.latent.space/p/s3"
     accessed: "2026-10-05"
@@ -36,7 +36,7 @@ The limits of prompt engineering became paradoxically visible as models grew mor
 
 ## Layer 2: Context Engineering (2025)
 
-Shopify CEO Tobi Lütke and Andrej Karpathy were among the first to give this discipline a name. Simon Willison defined context engineering in June 2025 as: *"the skill of constructing the context a model needs to perform a task correctly."* This goes beyond writing prompts — it is about which information to include, in what order, and at which position.
+A June 2025 post by Shopify CEO Tobi Lütke made the name widely known, and Andrej Karpathy amplified it. Simon Willison quoted both and predicted that the term would stick. Lütke described it as "the art of providing all the context for the task to be plausibly solvable by the LLM." This goes beyond writing prompts — it is about which information to include, in what order, and at which position.
 
 Context engineering treats the **context window as a resource to be optimally allocated**. Too much information causes the model to miss critical details. Too little causes hallucinations to fill the gaps. Deciding what tool results to compress, which memory to inject, and which history to discard became core competencies.
 
@@ -44,7 +44,7 @@ Context engineering treats the **context window as a resource to be optimally al
 
 In his June 7, 2026 article, Addy Osmani describes loop engineering as a separate layer for assigning and evaluating agent work. This date does not establish first use of the term. The term captures the recognition that filling one context window well is no longer the primary challenge — **designing the entire cycle of repeated model calls** is.
 
-Boris Cherny, the lead of Claude Code, articulates the shift sharply: *"I no longer prompt Claude. I run loops and let it figure out what to do. My job is to write the loop."* (Source: Addy Osmani, Loop Engineering)
+Osmani quotes Boris Cherny, the head of Claude Code, on the shift: "I don't prompt Claude anymore. I have loops running that prompt Claude and figuring out what to do. My job is to write loops."
 
 Loop engineering's questions reach beyond a single prompt or a single context window:
 - When should the loop stop?

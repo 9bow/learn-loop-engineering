@@ -86,7 +86,7 @@ The loop is the **external structure between iterations**. CoT is the **internal
 
 ## Self-Consistency: A Fan-Out Variant of CoT
 
-Wang et al. (arXiv:2203.11171) introduced Self-Consistency — run CoT multiple times with different sampling temperatures and take a majority vote on the final answer. This addresses a weakness of single-pass CoT: if the model locks into a wrong reasoning path, there is no recovery mechanism. Sampling diverse paths and voting across them provides that recovery.
+Wang et al. (arXiv:2203.11171) introduced Self-Consistency — sample several reasoning paths from the same prompt, with a nonzero temperature, and take a majority vote on the final answer. This addresses a weakness of single-pass CoT: if the model locks into a wrong reasoning path, there is no recovery mechanism. Sampling diverse paths and voting across them provides that recovery.
 
 Self-Consistency showed gains of +17.9% on GSM8K, +11.0% on SVAMP, and +12.2% on AQuA. In an agentic loop context, it maps to a pattern of generating multiple candidate actions or hypotheses per iteration and selecting the best before acting.
 

@@ -61,7 +61,7 @@
   },
   {
     "id": "q6",
-    "question": "How did Simon Willison define context engineering in 2025?",
+    "question": "What did context engineering mean in the June 2025 description by Tobi Lütke that Simon Willison quoted?",
     "options": [
       "The discipline of designing iterative cycles inside a loop",
       "The skill of correctly constructing the context a model needs to perform a task",
@@ -69,7 +69,7 @@
       "A technique for updating model weights with data"
     ],
     "answer": 1,
-    "explanation": "Chapter 1-4 states that Simon Willison defined context engineering in June 2025 as 'the skill of correctly constructing the context a model needs to perform a task.'"
+    "explanation": "As chapter 1-4 explains, Tobi Lütke described it as the skill of providing all the context that an LLM needs to solve the task. Simon Willison quoted this description and helped spread the term."
   },
   {
     "id": "q7",

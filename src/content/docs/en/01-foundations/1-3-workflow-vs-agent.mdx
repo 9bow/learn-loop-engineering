@@ -13,7 +13,7 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Simon Willison — Designing Agentic Loops"
     url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
     accessed: "2026-10-05"
@@ -46,7 +46,7 @@ Agent (control flow delegated to the model)
   Number of loops and tool choices determined at runtime.
 ```
 
-Anthropic treats these not as mutually exclusive categories but as a **spectrum**. Many practical systems are hybrids: an agent is invoked at a specific step of a larger workflow, or an agent delegates to sub-workflows for well-defined sub-tasks.
+Anthropic groups both under **agentic systems** but draws an important architectural distinction between them. In practice you can combine the two. Many practical systems are hybrids: an agent is invoked at a specific step of a larger workflow, or an agent delegates to sub-workflows for well-defined sub-tasks.
 
 ## Comparison Table: When to Choose Which
 
@@ -58,7 +58,7 @@ Anthropic treats these not as mutually exclusive categories but as a **spectrum*
 | Debugging difficulty | Easy | Hard |
 | Best suited for | Repetitive, well-defined processes | Open-ended, uncertain problems |
 | Failure mode | Path design errors | Loop escape, goal drift |
-| Cost predictability | Deterministic | Varies with iteration count |
+| Cost predictability | Higher (each path has a bounded number of calls) | Varies with iteration count |
 
 ## The "Start Simple" Principle
 
@@ -96,6 +96,7 @@ def agent_handle(task: str, tools: list) -> str:
 
     while True:
         response = model.generate(messages, tools=tools)
+        messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason == "end_turn":
             return response.text
@@ -103,13 +104,13 @@ def agent_handle(task: str, tools: list) -> str:
         # Model decides which tools to call and how many times
         for call in response.tool_calls:
             result = execute_tool(call)
-            messages.append({"role": "tool", "content": result})
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
 ```
 
 The workflow function makes at most two model calls, with the branching path determined entirely by code. The agent function iterates an arbitrary number of times until the model declares `end_turn`.
 
 ## Hybrid Approaches: Real-World Systems
 
-Most production agentic systems are neither pure workflows nor pure agents. A common pattern in customer-service systems, for example, routes the incoming request to the correct team via a workflow, but then hands off to an agent that handles the specific problem-solving. Anthropic summarizes this as: "place agents within appropriate constraints." The guardrails are designed; the problem-solving within them is open.
+Most production agentic systems are neither pure workflows nor pure agents. A common pattern in customer-service systems, for example, routes the incoming request to the correct team via a workflow, but then hands off to an agent that handles the specific problem-solving. For autonomous agents, Anthropic recommends extensive testing in sandboxed environments together with appropriate guardrails. The guardrails are designed; the problem-solving within them is open.
 
 The next chapter traces the intellectual lineage from prompt engineering through context engineering to loop engineering, showing how each layer absorbed and extended the one beneath it.

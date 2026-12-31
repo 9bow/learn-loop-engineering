@@ -159,14 +159,14 @@ The GoT paper reported **+62% quality and −31% cost** compared to ToT on a sor
 
 ## The Shared Weakness: Cost Explosion
 
-The biggest practical barrier for both ToT and GoT is **cost**. If each node generates k thoughts (k LLM calls) and each thought is evaluated (another k calls), the number of nodes grows on the order of k^d at depth d. Even with beam search, the search budget is large.
+The biggest practical barrier for both ToT and GoT is **cost**. Without pruning, the number of nodes at depth d grows as k^d. Even with beam search, the search budget is large. The code above generates k thoughts in one call and then scores each thought in a separate call, so every expanded node costs 1 + k calls.
 
 | Configuration | Approximate LLM Calls |
 |---------------|----------------------|
 | Single CoT | 1 |
 | Self-Consistency (N=10) | 10 |
-| ToT (k=3, depth=3, beam=5) | ~45–90 |
-| ToT (k=5, depth=5, beam=10) | hundreds |
+| ToT (k=3, depth=3, beam=5) | 36 = (1 + 3 + 5) × 4 |
+| ToT (k=5, depth=5, beam=10) | 216 = (1 + 5 + 10 + 10 + 10) × 6 |
 
 ToT and GoT are therefore practical only for **high-value, non-latency-critical** tasks. Ideal domains include combinatorial puzzles, formal optimization, and scientific hypothesis generation — anywhere the search space is well-defined and the cost of a suboptimal answer exceeds the search budget.
 

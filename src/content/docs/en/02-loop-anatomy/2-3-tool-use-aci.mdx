@@ -12,8 +12,8 @@ prerequisites:
 estimated_minutes: 32
 references:
   - title: "Anthropic — Tool use documentation"
-    url: "https://docs.anthropic.com/en/docs/build-with-claude/tool-use"
-    accessed: "2026-10-05"
+    url: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"
+    accessed: "2026-12-31"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
     accessed: "2026-10-05"
@@ -26,6 +26,9 @@ references:
   - title: "Anthropic: Handle tool calls"
     url: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
     accessed: "2026-10-23"
+  - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
+    url: "https://arxiv.org/abs/2405.15793"
+    accessed: "2026-12-31"
 ---
 
 ## Tools Are What Make the Loop Real
@@ -57,7 +60,7 @@ Tool Call Protocol Flow
             content: "def foo():\n    return lst[10]  # IndexError"}]
                           │
 [assistant] stop_reason: "end_turn"
-            text: "Line 5 has an index error. Check the list
+            text: "Line 2 has an index error. Check the list
                    length before accessing it, or add exception
                    handling."
 ───────────────────────────────────────────────────────────
@@ -67,7 +70,7 @@ The `stop_reason` controls continuation. `tool_use` requests tool execution. `en
 
 ## Agent-Computer Interface (ACI) Design Principles
 
-Just as HCI (Human-Computer Interface) governs how humans interact with computers, **ACI (Agent-Computer Interface)** governs how agents interact with computers. Anthropic's production experience has produced a set of ACI design principles worth internalizing.
+Just as HCI (Human-Computer Interface) governs how humans interact with computers, **ACI (Agent-Computer Interface)** governs how agents interact with computers. The term comes from the [SWE-agent paper](https://arxiv.org/abs/2405.15793), and Anthropic's guide also advises investing as much effort in ACI as in HCI. The principles below draw on both sources.
 
 ### Principle 1: Clear Parameter Names and Descriptions
 
