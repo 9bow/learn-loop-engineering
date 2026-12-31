@@ -11,15 +11,15 @@ prerequisites:
   - "4-4-orchestrator-workers"
 estimated_minutes: 32
 references:
-  - title: "Anthropic — How we built our multi-agent research system"
-    url: "https://www.anthropic.com/research/multi-agent-research-system"
-    accessed: "2026-12-26"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
   - title: "Anthropic — How we built our multi-agent research system"
     url: "https://www.anthropic.com/engineering/multi-agent-research-system"
     accessed: "2026-12-26"
+  - title: "Cemri et al. — Why Do Multi-Agent LLM Systems Fail? (arXiv:2503.13657)"
+    url: "https://arxiv.org/abs/2503.13657"
+    accessed: "2026-12-31"
 ---
 
 ## 단일 에이전트의 한계를 넘어서
@@ -29,6 +29,12 @@ references:
 2025년 6월 Anthropic이 발표한 내부 연구 평가에서 Claude Opus 4가 Claude Sonnet 4 작업자들에게 일을 나눠 준 구성은 Claude Opus 4 단독 에이전트보다 **성능이 90.2% 높았다**. 반면 멀티에이전트 시스템의 토큰 사용량이 **약 15배**라는 관측의 비교 대상은 일반 채팅이다. 기준이 다르므로 두 수치를 나눠 비용 대비 성능을 구할 수 없다. 성공한 과제 한 건당 비용을 비교하려면 같은 과제 모음에 두 구성을 적용하고 실패한 시도에 든 비용까지 합산한다.
 
 글의 BrowseComp 분석에서는 토큰 사용량만으로 성능 분산의 80%를, 토큰 사용량·도구 호출 수·모델 선택을 함께 고려하면 95%를 설명했다고 보고한다. 토큰 하나의 인과 효과나 모든 작업에서 멀티에이전트가 우월하다는 증거는 아니다.
+
+## 멀티에이전트가 맞지 않는 작업
+
+같은 글은 일반 채팅보다 단일 에이전트가 약 4배, 멀티에이전트 시스템이 약 15배의 토큰을 쓴다고 보고한다. 따라서 결과의 가치가 추가 비용보다 커야 한다. 모든 에이전트가 같은 컨텍스트를 공유해야 하거나 에이전트 사이의 의존성이 많은 작업은 잘 맞지 않는다. 글은 대부분의 코딩 작업이 리서치보다 병렬화할 부분이 적다고 덧붙인다.
+
+나누기 전에 다음을 확인한다. 하위 작업을 서로 기다리지 않고 진행할 수 있는가? 정보량이 컨텍스트 창 하나를 넘는가? 두 답이 모두 "아니요"라면 단일 에이전트부터 측정한다.
 
 ## 시스템 구조
 
@@ -62,7 +68,7 @@ references:
 
 ## 태스크 스펙의 4요소
 
-오케스트레이터가 워커에게 전달하는 태스크 스펙(task spec)에는 네 가지 요소가 포함돼야 한다.
+오케스트레이터가 워커에게 전달하는 태스크 스펙(task spec)에는 네 가지 요소를 넣는다. 4-4에서 소개한 Anthropic의 네 항목(목표, 출력 형식, 도구와 출처 안내, 작업 경계)을 운영 관점에서 옮긴 것이며, 경계는 종료 조건과 맡은 범위로 표현한다.
 
 **1. 명확한 목표(goal)**: 워커가 무엇을 달성해야 하는지 한 문장으로 명확히 기술한다. 모호한 목표는 워커의 루프가 방향을 잃게 만든다.
 
@@ -124,5 +130,17 @@ def create_research_task(
 | 성공 (유효한 출력) | 결과를 종합 풀에 추가 |
 | 부분 성공 (낮은 신뢰도) | 결과를 낮은 가중치로 포함, 보완 태스크 생성 |
 | 실패 (오류 또는 무효 출력) | 태스크를 재설계해 재시도 또는 폐기 |
+
+## 조직 단위의 실패 분류
+
+워커 하나가 정상 종료해도 시스템 전체는 실패할 수 있다. MAST 연구는 7개 멀티에이전트 프레임워크의 실행 기록 1,600개 이상을 모으고, 실패를 14개 유형과 3개 범주로 정리했다.
+
+| 범주 | 점검할 내용 |
+|---|---|
+| 시스템 설계 문제 | 역할과 작업 명세가 분명한가, 종료 조건을 아는가 |
+| 에이전트 간 어긋남 | 필요한 정보를 전달했는가, 다른 에이전트의 입력을 반영했는가 |
+| 작업 검증 | 끝내기 전에 결과를 실제로 확인했는가 |
+
+세 범주 가운데 둘은 모델 하나의 능력이 아니라 명세와 전달 구조에 관한 문제다. 실패 기록에 범주를 붙이면 모델을 바꿀지, 태스크 스펙을 고칠지, 검증을 추가할지 구분할 수 있다.
 
 다음 챕터에서는 이 구조와 OpenAI Agents SDK의 **핸드오프(handoff)** 모델을 대비해, 두 협업 패턴이 어떻게 다른지 살펴본다.

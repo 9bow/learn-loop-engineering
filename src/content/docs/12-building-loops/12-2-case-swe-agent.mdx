@@ -17,6 +17,18 @@ references:
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
     accessed: "2026-10-05"
+  - title: "SWE-agent repository: maintenance status and successor"
+    url: "https://github.com/SWE-agent/SWE-agent"
+    accessed: "2026-12-31"
+  - title: "mini-SWE-agent"
+    url: "https://github.com/SWE-agent/mini-swe-agent"
+    accessed: "2026-12-31"
+  - title: "SWE-ReX documentation"
+    url: "https://swe-rex.com/latest/"
+    accessed: "2026-12-31"
+  - title: "Anthropic: Harness design for long-running application development"
+    url: "https://www.anthropic.com/engineering/harness-design-long-running-apps"
+    accessed: "2026-12-31"
 ---
 
 ## SWE-bench: 코딩 에이전트의 기준 벤치마크
@@ -44,24 +56,24 @@ SWE-agent의 핵심 통찰은 **에이전트를 위해 맞춤 설계된 인터�
   출력:     (수백 줄의 grep 결과) ← 파싱 부담
 
 SWE-agent ACI (에이전트 맞춤):
-  에이전트: open large_file.py 100-150
-  출력:     (100~150번째 줄만 + 현재 위치 표시)
-  
-  에이전트: find_function main
-  출력:     {파일: main.py, 줄: 42-75, 서명: def main(args) → ...}
+  에이전트: open large_file.py 1053
+  출력:     (1053번째 줄 주변 최대 100줄 + 앞뒤로 생략된 줄 수)
+
+  에이전트: search_file "def main" main.py
+  출력:     (일치하는 줄 번호와 내용만)
 ```
 
 ## SWE-agent의 ACI 설계 원칙
 
-SWE-agent는 일반 bash 명령이 아니라 에이전트에 최적화된 커스텀 명령 집합을 제공한다.
+SWE-agent는 bash를 그대로 쓸 수 있게 두고, 그 위에 에이전트에 맞춘 명령 집합을 추가한다. 아래는 2024년 논문의 설계다.
 
-**1. 바운디드 파일 뷰어**: 파일 전체를 한 번에 출력하는 대신, 현재 창 위치와 컨텍스트를 포함한 청크 단위로 제공한다. 에이전트가 "다음 페이지"와 "이전 페이지"로 탐색한다. 컨텍스트 낭비를 줄이면서 에이전트가 파일 내 위치를 추적할 수 있게 한다.
+**1. 바운디드 파일 뷰어**: 파일 전체를 한 번에 출력하는 대신, 한 번에 최대 100줄을 줄 번호와 함께 보여 준다. 에이전트는 `scroll_down`, `scroll_up`, `goto`로 창을 옮긴다. 컨텍스트 낭비를 줄이면서 에이전트가 파일 내 위치를 추적할 수 있게 한다.
 
-**2. 검색 우선 탐색**: 대규모 저장소에서 파일을 찾을 때 `find_file`, `search_dir`, `find_function` 같은 고수준 명령을 제공한다. 저수준 `find` 명령의 복잡한 옵션을 다룰 필요가 없다.
+**2. 검색 우선 탐색**: 대규모 저장소에서 파일을 찾을 때 `find_file`, `search_dir`, `search_file` 같은 고수준 명령을 제공한다. 저수준 `find` 명령의 복잡한 옵션을 다룰 필요가 없다.
 
 **3. 원자적 편집 도구**: 파일 편집은 `edit <start>:<end>` 명령으로 특정 줄 범위만 교체한다. 전체 파일을 다시 쓰는 대신 외과적 수정이 가능하다. 편집 후 자동으로 해당 부분을 다시 보여주어 수정이 올바른지 즉시 확인할 수 있다.
 
-**4. 행동 가능한 오류 메시지**: 일반 bash 오류 메시지 대신, 에이전트가 다음 행동을 결정하는 데 필요한 정보를 포함한 구조화된 오류를 반환한다.
+**4. 린터 가드레일**: `edit`에 린터가 연결돼 있다. 문법 오류를 만드는 편집은 적용하지 않고, 오류와 전후 코드를 보여 준 뒤 다시 시도하게 한다. 논문의 Lite 비교에서 이 기능이 없는 편집 도구는 더 낮은 점수를 냈다.
 
 ## SWE-agent의 Edit-Test-Fix 루프
 
@@ -90,7 +102,7 @@ SWE-agent는 일반 bash 명령이 아니라 에이전트에 최적화된 커스
           ▼
   ④ 테스트 (Test)
   python -m pytest [관련 테스트] 실행
-  (SWE-ReX 샌드박스 환경에서 격리 실행)
+  (격리된 컨테이너 환경에서 실행)
           │
           ▼
   ⑤ 결과 분석
@@ -98,7 +110,7 @@ SWE-agent는 일반 bash 명령이 아니라 에이전트에 최적화된 커스
   └── 실패 ──▶ 오류 분석 → ③ 편집으로 돌아감
 ```
 
-이 루프에서 **SWE-ReX**는 테스트를 안전하게 실행하는 샌드박스 환경이다. 각 에이전트 세션은 독립된 샌드박스에서 실행되어, 테스트 실행이 다른 세션이나 시스템에 영향을 미치지 않는다.
+논문 이후 개발진은 실행 부분을 **SWE-ReX**로 분리했다. SWE-ReX는 샌드박스가 적용된 셸 환경과 상호작용하는 런타임 인터페이스다. 로컬 컨테이너와 원격 환경에서 같은 방식으로 명령을 실행하게 해 준다. 실제 격리 수준은 그 뒤에 연결한 컨테이너나 원격 환경의 설정에 달려 있다.
 
 ## ACI 설계에서 배우는 도구 설계 원칙
 
@@ -116,6 +128,8 @@ SWE-agent의 경험에서 도출된 도구 설계 원칙은 모든 에이전틱 
 
 2024년 SWE-agent 논문의 실험에서 첫 시도의 성공률(pass@1)은 SWE-bench에서 **12.5%**, HumanEvalFix에서 **87.7%**였다. 과제와 평가 방식이 달라 두 수치를 같은 시험의 전후 성능으로 비교할 수 없다. ACI 변경의 효과를 확인하려면 모델과 평가 문제, 실행 예산을 고정하고 도구 인터페이스만 바꿔 본다.
 
-SWE-agent의 교훈은 명확하다. 에이전트에게 적절한 도구와 인터페이스를 제공하는 것이 모델을 더 크게 만드는 것만큼 중요할 수 있다. 루프 엔지니어의 핵심 역량 중 하나가 **에이전트를 위한 좋은 도구 설계**임을 SWE-agent가 보여준다.
+SWE-agent 저장소는 현재 유지보수만 한다. 개발진은 더 단순하면서 성능이 비슷한 후속작 **mini-SWE-agent**를 권장한다. mini-SWE-agent는 bash 외의 도구가 없고 모델의 도구 호출 인터페이스도 쓰지 않는데, 저장소는 SWE-bench Verified에서 74%를 넘는 점수를 보고한다.
+
+두 사례는 함께 읽어야 한다. 2024년에는 전용 인터페이스가 같은 모델의 성적을 크게 높였다. 이후 모델이 셸을 더 잘 다루게 되자 단순한 하네스로도 충분한 작업이 늘었다. 하네스의 각 부품에는 "모델이 이 일을 혼자 못 한다"는 가정이 들어 있다. 모델을 바꿀 때마다 부품을 하나씩 빼 보며 그 가정을 다시 시험한다.
 
 다음 챕터에서는 완전히 다른 접근인 Ralph 기법을 살펴본다. 정교한 ACI 대신, 가장 단순한 루프로 놀라운 결과를 이끌어내는 방법이다.

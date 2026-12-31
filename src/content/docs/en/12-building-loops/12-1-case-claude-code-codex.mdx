@@ -34,13 +34,22 @@ references:
     accessed: "2026-10-23"
   - title: "OpenAI: Sandbox"
     url: "https://learn.chatgpt.com/docs/sandboxing"
-    accessed: "2026-10-23"
+    accessed: "2026-12-31"
   - title: "Claude Code — Checkpointing"
     url: "https://code.claude.com/docs/en/checkpointing"
     accessed: "2026-12-26"
   - title: "OpenAI — Cloud"
     url: "https://learn.chatgpt.com/docs/cloud"
     accessed: "2026-12-26"
+  - title: "Claude Code: Permission modes"
+    url: "https://code.claude.com/docs/en/permission-modes"
+    accessed: "2026-12-31"
+  - title: "Claude Code: Goals"
+    url: "https://code.claude.com/docs/en/goal"
+    accessed: "2026-12-31"
+  - title: "OpenAI: Follow a goal"
+    url: "https://developers.openai.com/codex/use-cases/follow-goals"
+    accessed: "2026-12-31"
 ---
 
 ## Read Product Behavior as a Dated Case Study
@@ -97,11 +106,23 @@ Codex CLI can work on a local repository. In Cloud, a default environment, when 
 
 Make sure that the requested checks actually ran. Separate task success from budget exhaustion, refusal, and infrastructure failure. Creating or submitting a pull request is a separate action governed by the user's request and permissions.
 
+## Outer Loops That Replace the Human Prompt
+
+Both products can keep working beyond one turn. Chapter 6-6 covers the behavior in detail. This section compares the design choices, based on the documentation of December 31, 2026.
+
+| Design choice | Claude Code | Codex |
+|---|---|---|
+| Repeat until a goal | `/goal`: a separate small model judges the completion condition after each turn | `/goal`: works across turns toward a verifiable stopping condition |
+| Deterministic stop test | A Stop hook runs a script | The goal names the validation commands and artifacts |
+| Scheduled runs | `/loop`, desktop and cloud scheduled tasks | Scheduled tasks in the ChatGPT desktop app |
+| Fewer approvals | Permission modes. In auto mode, a classifier model reviews actions | Autonomous inside the sandbox. The approval policy applies beyond it |
+| Execution boundary | A sandbox that you set separately from permission rules | The default permissions mode applies the sandbox automatically |
+
+The default permission mode depends on the version and on how you run the product. In Claude Code v2.1.283 or later, a terminal session starts in auto mode if it meets the requirements. In v2.1.302 or later, `claude -p` and the Agent SDK start in Manual mode if you set no mode. In an unattended script, set the mode and the allowed tools explicitly.
+
 ## Common Principles Across Both Systems
 
 | Design concern | Practical contract |
-
-Claude Code checkpoints can rewind tracked file edits. Files changed only by shell commands are outside that coverage. Rewinding a file or stopping a container does not undo an API request, database write or deployment.
 |---|---|
 | Completion | Separate model turn end from evidence of task success |
 | Context | Preserve goals, current state, and source references across summaries |
@@ -109,5 +130,7 @@ Claude Code checkpoints can rewind tracked file edits. Files changed only by she
 | Evaluation | Run relevant tests and inspect their actual results |
 | External actions | Apply authorization before the action, including publication |
 | Recovery | Identify resumable state and external effects requiring compensation |
+
+Claude Code checkpoints can rewind tracked file edits. Files changed only by shell commands are outside that coverage. Rewinding a file or stopping a container does not undo an API request, database write or deployment.
 
 These are design requirements for a reliable loop. They do not imply identical internals across products or releases. The next chapter examines SWE-agent's ACI choices.

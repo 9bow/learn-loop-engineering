@@ -17,6 +17,18 @@ references:
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
     accessed: "2026-10-05"
+  - title: "SWE-agent repository: maintenance status and successor"
+    url: "https://github.com/SWE-agent/SWE-agent"
+    accessed: "2026-12-31"
+  - title: "mini-SWE-agent"
+    url: "https://github.com/SWE-agent/mini-swe-agent"
+    accessed: "2026-12-31"
+  - title: "SWE-ReX documentation"
+    url: "https://swe-rex.com/latest/"
+    accessed: "2026-12-31"
+  - title: "Anthropic: Harness design for long-running application development"
+    url: "https://www.anthropic.com/engineering/harness-design-long-running-apps"
+    accessed: "2026-12-31"
 ---
 
 ## SWE-bench: The Reference Benchmark for Coding Agents
@@ -44,24 +56,24 @@ Generic shell (disadvantageous for agents):
   Output: (hundreds of grep lines) ← parsing burden
 
 SWE-agent ACI (agent-optimized):
-  Agent:  open large_file.py 100-150
-  Output: (only lines 100-150 + current position marker)
+  Agent:  open large_file.py 1053
+  Output: (up to 100 lines near line 1053 + counts of omitted lines)
 
-  Agent:  find_function main
-  Output: {file: main.py, lines: 42-75, sig: def main(args) → ...}
+  Agent:  search_file "def main" main.py
+  Output: (only the matching line numbers and lines)
 ```
 
 ## SWE-agent's ACI Design Principles
 
-SWE-agent provides a custom command set optimized for agents rather than raw bash commands.
+SWE-agent keeps bash available and adds a command set made for agents. The design below is from the 2024 paper.
 
-**1. Bounded file viewer**: Instead of dumping entire files, the viewer provides chunk-sized output with current window position and context. The agent navigates with "next page" and "previous page". This limits context waste while letting the agent track its position within a file.
+**1. Bounded file viewer**: Instead of dumping entire files, the viewer shows at most 100 numbered lines at a time. The agent moves the window with `scroll_down`, `scroll_up`, and `goto`. This limits context waste while letting the agent track its position within a file.
 
-**2. Search-first navigation**: When locating files in a large repository, high-level commands like `find_file`, `search_dir`, and `find_function` are provided. No need to wrestle with the complex flags of low-level `find`.
+**2. Search-first navigation**: When locating files in a large repository, high-level commands like `find_file`, `search_dir`, and `search_file` are provided. No need to wrestle with the complex flags of low-level `find`.
 
 **3. Atomic edit tool**: File edits use an `edit <start>:<end>` command that replaces only a specific line range. Surgical modifications are possible without rewriting entire files. After each edit, the modified section is automatically displayed so the agent can immediately verify correctness.
 
-**4. Actionable error messages**: Instead of raw bash error messages, the ACI returns structured errors containing the information the agent needs to decide its next action.
+**4. Linter guardrail**: A linter is connected to `edit`. An edit that creates a syntax error is not applied. The agent sees the error with the code before and after, and tries again. In the paper's Lite comparison, the edit tool without this feature scored lower.
 
 ## SWE-agent's Edit-Test-Fix Loop
 
@@ -90,7 +102,7 @@ SWE-agent provides a custom command set optimized for agents rather than raw bas
           ▼
   ④ Test
   Run python -m pytest [relevant tests]
-  (isolated execution in SWE-ReX sandbox)
+  (runs in an isolated container)
           │
           ▼
   ⑤ Evaluate result
@@ -98,7 +110,7 @@ SWE-agent provides a custom command set optimized for agents rather than raw bas
   └── Fail ──▶ analyze error → return to ③ Edit
 ```
 
-**SWE-ReX** in this loop is the sandbox environment that runs tests safely. Each agent session executes in an independent sandbox so that test runs do not affect other sessions or the host system.
+After the paper, the developers moved the execution part into **SWE-ReX**, a runtime interface for sandboxed shell environments. It runs commands in the same way in local containers and in remote environments. The actual isolation depends on the configuration of the container or remote environment behind it.
 
 ## Tool Design Principles from the ACI Experience
 
@@ -116,6 +128,8 @@ The tool design principles derived from SWE-agent's experience apply to any agen
 
 The 2024 SWE-agent paper reported first-attempt success (pass@1) of **12.5% on SWE-bench** and **87.7% on HumanEvalFix**. The two benchmarks have different tasks and evaluation rules. To isolate the effect of an ACI change, keep the model, test tasks and execution budget fixed and vary only the tool interface.
 
-SWE-agent's lesson is clear. Giving an agent the right tools and interface may matter as much as making the model larger. Designing **good tools for agents** is one of the core competencies of a loop engineer, and SWE-agent demonstrates why.
+The SWE-agent repository is now in maintenance-only mode. Its developers recommend **mini-SWE-agent**, a simpler successor with similar performance. It has no tool other than bash and does not use the tool-calling interface of the model. Its repository reports a score above 74% on SWE-bench Verified.
+
+Read the two cases together. In 2024, a special interface raised the score of the same model by a large margin. Later models handled the shell better, so a simple harness became enough for more tasks. Each part of a harness assumes that the model cannot do something alone. When you change the model, remove one part at a time and test that assumption again.
 
 The next chapter examines a completely different approach — the Ralph technique. Instead of a sophisticated ACI, it achieves remarkable results from the simplest possible loop.

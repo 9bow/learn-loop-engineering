@@ -1,10 +1,10 @@
 ---
 title: "Framework Comparison: LangGraph, Agents SDK, CrewAI, AutoGen, smolagents"
-description: Compare the design philosophies, control-flow models, state management approaches, and production readiness of five major agent frameworks to establish clear selection criteria.
+description: Compare the design philosophies, control-flow models, state management approaches, and production readiness of six major agent frameworks to establish clear selection criteria.
 sidebar:
   order: 5
 learning_objectives:
-  - "Describe the core design paradigm of each of LangGraph, Agents SDK, CrewAI, AutoGen, and smolagents"
+  - "Describe the core design paradigm of each of LangGraph, OpenAI Agents SDK, Claude Agent SDK, CrewAI, AutoGen, and smolagents"
   - "Compare how each framework handles multi-agent collaboration and state management"
   - "Apply selection criteria to choose the right framework for a given task profile"
 prerequisites:
@@ -50,13 +50,16 @@ references:
   - title: "Hugging Face — smolagents"
     url: "https://huggingface.co/docs/smolagents/en/index"
     accessed: "2026-10-05"
+  - title: "Claude Agent SDK overview"
+    url: "https://code.claude.com/docs/en/agent-sdk/overview"
+    accessed: "2026-12-31"
 ---
 
 ## Why Framework Choice Matters — and When to Be Cautious
 
 An agent framework is a tool. A good one makes hard tasks manageable; the wrong one means fighting the framework rather than building the product. As Anthropic's guidance puts it: start as simply as possible. Introducing a heavy framework for a loop that could be written directly adds abstraction layers that actually make debugging harder.
 
-This chapter compares five frameworks and the current Microsoft migration path through the lens of their design philosophy.
+This chapter compares six frameworks and the current Microsoft migration path through the lens of their design philosophy.
 
 ## LangGraph: Agents as State Machines
 
@@ -91,6 +94,14 @@ Sessions such as `SQLiteSession` preserve conversation history. An approval inte
 
 Guardrails can use ordinary code or another model. Parallel input guardrails can finish after the agent starts and uses tools. Use blocking input evaluation when execution must wait. Enforce sensitive tool authorization at the tool boundary.
 
+## Claude Agent SDK: The Claude Code Harness as a Library
+
+**Core paradigm**: It exposes the agent loop, built-in tools, and context management of Claude Code in Python and TypeScript. You do not assemble a loop. You set the tools, permissions, and hooks of a harness that already works.
+
+**State and control**: You can resume or fork a session. Permissions separate the tools that run automatically from those that need approval, and hooks run your code at defined points. Subagents take focused subtasks. Options also set the turn and budget limits from chapter 6-1.
+
+**Best fit**: Work centered on file edits and commands, in a process that you operate. Compare the Client SDK if you want to call the API directly and control every step of the loop. Compare Managed Agents if you want Anthropic to host the run environment.
+
 ## CrewAI: Role-Based Team Collaboration
 
 **Core paradigm**: Agents are defined as team members with a **role**, **goal**, and **backstory**. Agents collaborate through a sequence of **tasks**. The conceptual frame is explicit: modeling human team structures with LLM agents.
@@ -121,6 +132,7 @@ Compare control flow, persistence and review mechanisms. Check model-provider an
 |---|---|---|
 | LangGraph | Explicit state graph | Configured checkpointers and `interrupt()` |
 | Agents SDK | Handoffs or agents as tools | Sessions for conversation history and RunState for approval and resume |
+| Claude Agent SDK | The Claude Code agent loop and subagents | Session resume and fork, permission rules, and hooks |
 | CrewAI | Crews with roles and tasks, event-driven Flows | Configured Flow persistence and human feedback |
 | AutoGen | AgentChat and event-driven Core | Archived project. Check the deployed version and migration path |
 | smolagents | CodeAgent or tool calls | Executor isolation and application state policy |
@@ -134,6 +146,8 @@ No framework is optimal for every situation. The following questions guide the c
 **Do you need complex branching logic?** → LangGraph. Conditional edges and an explicit state graph express complex control flows clearly.
 
 **Is handoff-based specialization the core model?** → Agents SDK. You can start quickly with minimal primitives.
+
+**Is the work centered on file edits and commands?** → Claude Agent SDK. Its built-in tools and permission system are ready to use.
 
 **Do domain experts need to compose agents?** → CrewAI. The role-and-goal configuration interface is accessible to non-developers.
 

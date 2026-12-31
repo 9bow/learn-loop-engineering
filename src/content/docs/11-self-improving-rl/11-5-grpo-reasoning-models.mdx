@@ -20,6 +20,9 @@ references:
   - title: "DeepSeek-AI: DeepSeek-R1 report, v2"
     url: "https://arxiv.org/abs/2501.12948v2"
     accessed: "2026-10-23"
+  - title: "Shao et al. — DeepSeekMath: introduces GRPO (arXiv:2402.03300)"
+    url: "https://arxiv.org/abs/2402.03300"
+    accessed: "2026-12-31"
 ---
 
 ## 모델 가중치 자체를 루프로 개선하기
@@ -28,7 +31,7 @@ references:
 
 강화학습(RL)으로 LLM을 학습시키는 아이디어는 새롭지 않다. 하지만 실용적으로 만드는 과정에서 핵심 병목이 있었다. PPO(Proximal Policy Optimization) 같은 기존 알고리즘은 **별도의 critic 네트워크**가 필요하다. Critic은 현재 상태의 가치를 추정하는 모델인데, 이를 학습시키고 유지하는 계산 비용이 크다. critic을 추가하면 메모리와 계산 비용이 늘지만, 전체 비용이 정확히 두 배가 되는 것은 아니다.
 
-DeepSeek-R1(DeepSeek-AI, 2025)이 사용한 **GRPO(Group Relative Policy Optimization)**는 이 문제를 우아하게 해결한다.
+**GRPO(Group Relative Policy Optimization)**는 critic을 없애 이 비용을 줄인다. 2024년 DeepSeekMath 논문이 처음 제안했고, DeepSeek-R1(DeepSeek-AI, 2025)이 사용하면서 널리 알려졌다.
 
 ## GRPO: critic 없이 상대 비교로
 
@@ -48,8 +51,8 @@ GRPO:
   질문 q ──▶ 응답 G개 동시 샘플링
              [응답₁: r₁=0.8]
              [응답₂: r₂=0.3]   ──▶ 그룹 평균으로 advantage 계산
-             [응답₃: r₁=0.9]        aᵢ = (rᵢ - mean(r)) / std(r)
-             [응답₄: r₁=0.1]
+             [응답₃: r₃=0.9]        aᵢ = (rᵢ - mean(r)) / std(r)
+             [응답₄: r₄=0.1]
              critic 불필요 ─────▶ 정책 업데이트
 ```
 

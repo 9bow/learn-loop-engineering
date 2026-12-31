@@ -20,13 +20,18 @@ references:
   - title: "DeepSeek-AI: DeepSeek-R1 report, v2"
     url: "https://arxiv.org/abs/2501.12948v2"
     accessed: "2026-10-23"
+  - title: "Shao et al. — DeepSeekMath: introduces GRPO (arXiv:2402.03300)"
+    url: "https://arxiv.org/abs/2402.03300"
+    accessed: "2026-12-31"
 ---
 
 ## Improving Model Weights via a Loop
 
 In this section we have seen DSPy improve prompts, AlphaEvolve improve algorithmic solutions, and DGM improve scaffold code — all through loops. Now we go one level deeper: improving **model weights themselves** through a loop.
 
-Applying RL to train LLMs is not a new idea, but making it practical hit a key bottleneck. Algorithms like PPO (Proximal Policy Optimization) require a **separate critic network** that estimates the value of the current state. Training and maintaining this critic doubles the computational cost for models already gigantic. **GRPO (Group Relative Policy Optimization)**, used in DeepSeek-R1 (DeepSeek-AI, 2025), solves this problem elegantly.
+Applying RL to train LLMs is not a new idea, but making it practical hit a key bottleneck. Algorithms like PPO (Proximal Policy Optimization) require a **separate critic network** that estimates the value of the current state. Training and maintaining this critic adds memory and compute cost, although it does not exactly double the total.
+
+**GRPO (Group Relative Policy Optimization)** removes the critic to reduce this cost. The DeepSeekMath paper introduced it in 2024, and it became widely known when DeepSeek-R1 (DeepSeek-AI, 2025) used it.
 
 ## GRPO: Relative Comparison Without a Critic
 

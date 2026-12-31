@@ -13,7 +13,7 @@ estimated_minutes: 30
 references:
   - title: "OpenAI — Harness engineering"
     url: "https://openai.com/index/harness-engineering/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Geoffrey Huntley — Ralph Wiggum as a software engineer"
     url: "https://ghuntley.com/ralph/"
     accessed: "2026-10-05"
@@ -81,7 +81,7 @@ As the agent works, it updates `[ ]` to `[x]`. Even if the loop is interrupted, 
 │        Anti-pattern           │        Correct pattern            │
 ├──────────────────────────────┼───────────────────────────────────┤
 │ Everything documented in     │ AGENTS.md serves only as an index │
-│ AGENTS.md (1000-page manual) │ (20-50 lines of pointers)         │
+│ AGENTS.md (1000-page manual) │ (OpenAI example: ~100 lines)      │
 │                              │                                   │
 │ Content: code conventions,   │ Content: "Code conventions →      │
 │ API docs, architecture,      │ see specs/conventions.md"         │
@@ -116,9 +116,11 @@ Python 3.11, Poetry, pytest.
 When adding dependencies, update pyproject.toml.
 ```
 
+OpenAI's harness engineering article shows this approach in a real repository. An `AGENTS.md` of about 100 lines is the table of contents, and a structured `docs/` directory is the system of record. The team also handles stale documents mechanically. Linters and CI test whether the documents are current, cross-linked, and well structured. An agent that runs regularly finds documents that no longer match the code and opens pull requests to fix them.
+
 ## Mechanical Verification: Automation That Closes the Loop
 
-The completion of spec-driven loops is **automated verification**. Correctness of agent changes is judged by tools, not humans.
+The completion of spec-driven loops is **automated verification**. Tools judge the changes first, and people review only what tools cannot judge. OpenAI wrote the fix into the error messages of its custom linters, so a failure becomes the instruction for the next turn.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -148,7 +150,7 @@ Agent modifies code
    Full system verification
       │
       ▼
-All pass  → agent declares task complete
+All pass  → harness records the task as complete
 Any fail  → error message added to context, fix and retry
 ```
 

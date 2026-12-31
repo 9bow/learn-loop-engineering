@@ -17,6 +17,9 @@ references:
   - title: "Anthropic — How we built our multi-agent research system"
     url: "https://www.anthropic.com/engineering/multi-agent-research-system"
     accessed: "2026-10-05"
+  - title: "Backlund & Petersson — Vending-Bench (arXiv:2502.15840)"
+    url: "https://arxiv.org/abs/2502.15840"
+    accessed: "2026-12-31"
 ---
 
 ## What Is a Meltdown?
@@ -25,7 +28,11 @@ The error compounding covered in chapter 10-3 is a mathematical phenomenon. But 
 
 Meltdown is not "making the occasional error." It is a systemic collapse in which an agent starts with apparently rational behavior, then, as iterations accumulate, progressively exhibits contradictory, self-inconsistent, and goal-irrelevant actions.
 
+The Vending-Bench study observed this in experiments. In a simulation where agents run a vending machine business for a long time, every tested model had runs that failed. Agents misread delivery schedules, forgot orders, or fell into tangential loops that the paper calls "meltdown" loops, and they rarely recovered.
+
 ## The Three Stages of Meltdown
+
+The three stages below are **a teaching model from this course** that helps you tell symptoms apart. They are not a proven sequence. A real run can skip stages or fail for other reasons. Vending-Bench found no clear correlation between the time of failure and the time when the context window became full, so treat context saturation as only one possible cause.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -51,7 +58,7 @@ Meltdown is not "making the occasional error." It is a systemic collapse in whic
 
 **Stage 1 — Coherent-Wrong** is the most dangerous stage, precisely because the agent's behavior looks reasonable from the outside. The agent pursues a particular direction with confidence. But the premise underlying that direction is wrong. In a code bug-fixing loop, for example, the agent might diagnose "this bug is a library version issue" — an incorrect diagnosis — and invest all effort in that direction. Every subsequent step is built on this faulty premise.
 
-**Stage 2 — Context Saturation** is the stage where the context window becomes polluted. As iterations accumulate, tool results, error messages, and logs of failed attempts build up. The "lost in the middle" problem from chapter 5-2 becomes acute here: an important fact confirmed in an early iteration is now buried under hundreds of tokens of later content, and the model can no longer adequately reference it.
+**Stage 2 — Context Saturation** is the stage where the context window becomes polluted. As iterations accumulate, tool results, error messages, and logs of failed attempts build up. The "lost in the middle" problem from chapter 5-2 becomes acute here: an important fact confirmed in an early iteration is now buried under tens of thousands of tokens of later content, and the model can no longer adequately reference it.
 
 **Stage 3 — Incoherent Loop** is the post-threshold state. The agent re-attempts file modifications already completed, retries an already-failed approach with the same parameters, or suddenly invokes tools entirely unrelated to the original goal. From the outside this looks like the agent has "lost its mind," but within the polluted context there is an internal logic to these actions — just one that no longer corresponds to reality.
 
@@ -129,6 +136,6 @@ Activating these three defensive layers requires detecting that meltdown is occu
 - **Goal deviation**: current tool call content is semantically disconnected from the initial goal
 - **Context ratio**: input tokens exceed a threshold fraction of the context window capacity
 
-A **watchdog loop** that automatically monitors these signals and triggers the appropriate defensive response is the standard pattern for long-horizon production systems. Embedding this watchdog in the agent harness — separate from the agent loop itself — is what gives the system a reliable self-correcting capability.
+Place a **watchdog loop** that monitors these signals in the harness, separate from the agent loop. Tune its thresholds with traces of normal runs, because ordinary status polling can also repeat the same call.
 
-The next chapter compares how different frameworks address these problems, with a structural comparison of LangGraph, Agents SDK, CrewAI, AutoGen, and smolagents.
+The next chapter compares how different frameworks address these problems, with a structural comparison of LangGraph, OpenAI Agents SDK, Claude Agent SDK, CrewAI, AutoGen, and smolagents.

@@ -23,7 +23,7 @@ references:
 
 Earlier in this course we covered many patterns: single-shot, prompt chaining, routing, parallelization, orchestrator-worker, ReAct, Reflexion, Tree of Thoughts, Ralph loops, spec-driven design... The realistic question that remains: **for a specific problem, which pattern should you choose?**
 
-Anthropic offers simple but important guidance: "When building agentic systems, start as simple as possible." If the simplest approach is sufficient, do not introduce a more complex loop. Complexity brings failure modes, debugging cost, and maintenance burden.
+Anthropic recommends "finding the simplest solution possible, and only increasing complexity when needed." If the simplest approach is sufficient, do not introduce a more complex loop. Complexity brings failure modes, debugging cost, and maintenance burden.
 
 ## Decision Axis 1: Task Predictability
 
@@ -128,7 +128,8 @@ START: a task to solve
          ├── Medium, iterative improve  → Reflexion or Self-Refine
          ├── Medium, planning needed   → Plan-and-Execute
          ├── Exploration, multi-path   → Tree of Thoughts (watch cost)
-         └── Long-horizon coding       → Ralph / spec-driven loop
+         ├── Long-horizon coding       → Ralph / spec-driven loop
+         └── Recurring, scheduled      → goal, time, event loops (Section 6-6)
                 │
                 ▼
   ④ Is parallelization or specialization needed?

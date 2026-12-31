@@ -34,13 +34,22 @@ references:
     accessed: "2026-10-23"
   - title: "OpenAI: Sandbox"
     url: "https://learn.chatgpt.com/docs/sandboxing"
-    accessed: "2026-10-23"
+    accessed: "2026-12-31"
   - title: "Claude Code — Checkpointing"
     url: "https://code.claude.com/docs/en/checkpointing"
     accessed: "2026-12-26"
   - title: "OpenAI — Cloud"
     url: "https://learn.chatgpt.com/docs/cloud"
     accessed: "2026-12-26"
+  - title: "Claude Code: Permission modes"
+    url: "https://code.claude.com/docs/en/permission-modes"
+    accessed: "2026-12-31"
+  - title: "Claude Code: Goals"
+    url: "https://code.claude.com/docs/en/goal"
+    accessed: "2026-12-31"
+  - title: "OpenAI: Follow a goal"
+    url: "https://developers.openai.com/codex/use-cases/follow-goals"
+    accessed: "2026-12-31"
 ---
 
 ## 제품 동작은 날짜가 있는 사례로 읽기
@@ -97,11 +106,23 @@ Codex CLI는 로컬 저장소에서 작업할 수 있다. Cloud에서는 기본 
 
 요청한 검사가 실제 실행됐는지 확인한다. 작업 성공은 예산 소진·거부·인프라 실패와 구분한다. PR 생성·제출은 사용자의 요청과 권한에 따라 별도로 수행하는 행동이다.
 
+## 사람을 대신하는 바깥 루프
+
+두 제품 모두 한 턴을 넘어 계속 실행하는 기능을 제공한다. 자세한 동작은 6-6에서 다뤘고, 여기서는 설계 선택을 비교한다. 아래 내용은 2026년 12월 31일 문서 기준이다.
+
+| 설계 선택 | Claude Code | Codex |
+|---|---|---|
+| 목표까지 반복 | `/goal`: 별도의 작은 모델이 턴마다 완료 조건을 판정 | `/goal`: 검증 가능한 종료 조건까지 여러 턴 작업 |
+| 결정론적 종료 검사 | Stop 훅에서 스크립트 실행 | 목표에 검증 명령과 산출물을 지정 |
+| 예약 실행 | `/loop`, 데스크톱·클라우드 예약 작업 | ChatGPT 데스크톱 앱의 예약 작업 |
+| 승인 줄이기 | 권한 모드. 자동 모드에서는 분류 모델이 행동을 검토 | 샌드박스 안에서는 자율 실행, 경계를 넘으면 승인 정책 적용 |
+| 실행 경계 | 권한 규칙과 별도로 샌드박스 설정 | 기본 권한 모드가 샌드박스를 자동 적용 |
+
+권한 모드의 기본값은 버전과 실행 방식에 따라 다르다. Claude Code v2.1.283 이후의 터미널 세션은 조건을 충족하면 자동 모드로 시작한다. 반면 v2.1.302 이후의 `claude -p`와 Agent SDK는 모드를 지정하지 않으면 수동 모드로 시작한다. 무인 스크립트에서는 기본값에 기대지 말고 모드와 허용 도구를 명시한다.
+
 ## 두 시스템의 공통 원칙
 
 | 설계 과제 | 실제 계약 |
-
-Claude Code의 체크포인트로 되감을 수 있는 범위는 추적된 파일 변경이다. 셸 명령만으로 수정된 파일은 복구 대상에서 빠진다. 파일을 되돌리거나 컨테이너를 종료해도 이미 실행한 API 요청, 데이터베이스 쓰기, 배포는 취소되지 않는다.
 |---|---|
 | 완료 | 모델 턴 종료와 작업 성공 근거를 분리 |
 | 컨텍스트 | 요약 이후에도 목표·현재 상태·출처 참조를 보존 |
@@ -109,5 +130,7 @@ Claude Code의 체크포인트로 되감을 수 있는 범위는 추적된 파�
 | 검증 | 관련 테스트를 실행하고 실제 결과를 확인 |
 | 외부 행동 | 공개·발송 등을 실행하기 전에 권한을 검사 |
 | 복구 | 재개 가능한 상태와 별도 보상 조치가 필요한 외부 작업을 구분 |
+
+Claude Code의 체크포인트로 되감을 수 있는 범위는 추적된 파일 변경이다. 셸 명령만으로 수정된 파일은 복구 대상에서 빠진다. 파일을 되돌리거나 컨테이너를 종료해도 이미 실행한 API 요청, 데이터베이스 쓰기, 배포는 취소되지 않는다.
 
 이는 신뢰할 수 있는 루프의 설계 요구사항이다. 제품과 버전의 내부 구현이 같다는 뜻은 아니다. 다음 챕터에서는 SWE-agent의 ACI 설계를 살펴본다.

@@ -57,7 +57,7 @@
       "Because early errors contaminate the input to subsequent steps, and this process repeats, causing errors to amplify cumulatively"
     ],
     "answer": 3,
-    "explanation": "Chapter 10-3 explains that in long-horizon loops, errors in early steps contaminate the input to subsequent steps, and those contaminated inputs generate new errors, propagating exponentially."
+    "explanation": "Chapter 10-3 explains that when an early error contaminates the input of later steps, those steps can run correctly and still lead in the wrong direction."
   },
   {
     "id": "q6",
@@ -69,7 +69,7 @@
       "A phenomenon where communication with workers is completely cut off"
     ],
     "answer": 2,
-    "explanation": "Chapter 10-4 explains that orchestrator meltdown is a phenomenon in long-horizon agentic tasks where the orchestrator loses coherence with its original goals due to context accumulation and its reasoning quality degrades sharply."
+    "explanation": "Chapter 10-4 describes it as a failure in long tasks where the agent loses coherence with its original goal and rarely recovers. Context accumulation is one possible cause, but Vending-Bench found no clear correlation with the time when the context became full."
   },
   {
     "id": "q7",
