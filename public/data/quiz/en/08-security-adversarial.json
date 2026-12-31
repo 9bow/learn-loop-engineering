@@ -73,7 +73,7 @@
   },
   {
     "id": "q7",
-    "question": "What are the two core principles Anthropic emphasizes for agent loop design?",
+    "question": "Which two loop design principles does chapter 8-4 take from Anthropic's framework for safe agents?",
     "options": [
       "Speed and cost",
       "Accuracy and creativity",
@@ -81,7 +81,7 @@
       "Visibility and controllability"
     ],
     "answer": 3,
-    "explanation": "Chapter 8-4 states that Anthropic emphasizes 'being able to see what is happening (visibility)' and 'being able to intervene or stop when needed (controllability)' as the core principles for agent loop design."
+    "explanation": "The principles in Anthropic's framework include keeping humans in control and making agent behavior transparent. Chapter 8-4 calls them controllability and visibility."
   },
   {
     "id": "q8",
@@ -166,5 +166,17 @@
     ],
     "answer": 1,
     "explanation": "The research studies a training intervention. A runtime prohibition is different and does not replace independent permission or evaluation controls."
+  },
+  {
+    "id": "q15",
+    "question": "An agent that reads web pages can also access private documents. What must you restrict first to avoid the lethal trifecta?",
+    "options": [
+      "The temperature of the model",
+      "The channels that can send data outside",
+      "The length of the system prompt",
+      "The language of the tool results"
+    ],
+    "answer": 1,
+    "explanation": "Data theft becomes possible when one agent has private data, untrusted content, and external communication. The first two conditions are already present, so block external communication or require approval for it."
   }
 ]

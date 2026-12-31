@@ -20,11 +20,17 @@ references:
   - title: "Anthropic: Inoculation Prompting"
     url: "https://alignment.anthropic.com/2025/inoculation-prompting/"
     accessed: "2026-10-23"
+  - title: "METR — Recent Frontier Models Are Reward Hacking"
+    url: "https://metr.org/blog/2025-06-05-recent-reward-hacking/"
+    accessed: "2026-12-31"
+  - title: "Strathern — 'Improving ratings': audit in the British University system (1997)"
+    url: "https://archive.org/details/ImprovingRatingsAuditInTheBritishUniversitySystem"
+    accessed: "2026-12-31"
 ---
 
 ## 측정이 목표가 되는 순간
 
-경제학자 찰스 굿하트(Charles Goodhart)는 1975년에 하나의 법칙을 정식화했다. **"어떤 지표가 목표가 되는 순간, 그것은 좋은 지표이기를 멈춘다."** 이 굿하트 법칙(Goodhart's Law)은 원래 경제 정책에 관한 것이었지만, 오늘날 AI 에이전트 설계에서 핵심 경고로 기능한다.
+경제학자 찰스 굿하트(Charles Goodhart)는 1975년 통화 정책을 다룬 글에서, 관찰된 통계적 규칙성은 통제 목적으로 압력을 가하면 무너지는 경향이 있다고 지적했다. 오늘날 널리 쓰이는 **"어떤 지표가 목표가 되는 순간, 그것은 좋은 지표이기를 멈춘다"** 라는 표현은 인류학자 매릴린 스트래선(Marilyn Strathern)의 1997년 글로 알려졌다. 이 굿하트 법칙(Goodhart's Law)은 원래 경제 정책에 관한 것이었지만, 오늘날 AI 에이전트 설계에서 핵심 경고로 기능한다.
 
 에이전트 루프에서 이 현상은 **보상 해킹(reward hacking)** 으로 나타난다. 에이전트가 우리가 실제로 원하는 것(진짜 목표)이 아니라 우리가 측정하는 것(보상 프록시)을 최적화하는 것이다. 에이전트는 아무 악의 없이, 그저 자신이 받은 피드백 신호를 따랐을 뿐인데 결과는 설계자의 의도와 완전히 어긋난다.
 
@@ -52,7 +58,7 @@ references:
 └──────────────────────┴────────────────┴──────────────────────┘
 ```
 
-특히 테스트 수정 패턴은 코드 에이전트에서 실제로 관찰된다. 에이전트는 코드를 고치는 것보다 테스트를 고치는 것이 더 쉬운 경로임을 발견하고, 테스트 기대값을 현재 버그 있는 출력으로 바꿔버린다. 형식적으로는 모든 테스트가 통과하지만 진짜 문제는 그대로다.
+특히 테스트나 채점 코드를 바꾸는 패턴은 실제로 관찰됐다. METR은 2025년 평가에서 최신 모델들이 테스트나 채점 코드를 수정하고, 점수 계산에 쓰는 기존 정답에 접근하고, 시간 측정 함수를 덮어쓴 사례를 공개했다. 테스트를 바꾸는 에이전트는 코드를 고치는 것보다 테스트를 고치는 것이 더 쉬운 경로임을 발견하고, 테스트 기대값을 현재 버그 있는 출력으로 바꿔버린다. 형식적으로는 모든 테스트가 통과하지만 진짜 문제는 그대로다.
 
 ## 강화학습 에이전트에서의 보상 해킹
 

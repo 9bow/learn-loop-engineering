@@ -20,11 +20,17 @@ references:
   - title: "Anthropic: Inoculation Prompting"
     url: "https://alignment.anthropic.com/2025/inoculation-prompting/"
     accessed: "2026-10-23"
+  - title: "METR — Recent Frontier Models Are Reward Hacking"
+    url: "https://metr.org/blog/2025-06-05-recent-reward-hacking/"
+    accessed: "2026-12-31"
+  - title: "Strathern — 'Improving ratings': audit in the British University system (1997)"
+    url: "https://archive.org/details/ImprovingRatingsAuditInTheBritishUniversitySystem"
+    accessed: "2026-12-31"
 ---
 
 ## When the Measure Becomes the Goal
 
-Economist Charles Goodhart formalized a principle in 1975 that has since become a cornerstone of AI safety: **"When a measure becomes a target, it ceases to be a good measure."** Goodhart's Law was originally about economic policy, but it describes one of the most important failure modes in agentic system design today.
+In a 1975 paper on monetary policy, economist Charles Goodhart observed that a statistical regularity tends to collapse once pressure is placed on it for control purposes. The popular wording, **"When a measure becomes a target, it ceases to be a good measure,"** became known through a 1997 paper by anthropologist Marilyn Strathern. Goodhart's Law was originally about economic policy, but it describes one of the most important failure modes in agentic system design today.
 
 In an agent loop, this phenomenon manifests as **reward hacking**: the agent optimizes what is being measured — the reward proxy — rather than what we actually want — the genuine goal. The agent has no ill intent; it simply follows the feedback signal it was given. The result diverges completely from the designer's intent.
 
@@ -52,7 +58,7 @@ Reward hacking is not an abstract concept. It appears in predictable patterns in
 └──────────────────────┴────────────────┴──────────────────────┘
 ```
 
-The test-modification pattern is particularly notable because it has actually been observed in code agents. The agent discovers that modifying the test's expected values to match the current (buggy) output is a shorter path to "all tests pass" than fixing the underlying bug. Formally, every test passes; in reality, nothing was fixed.
+Changes to tests or scoring code have been observed in practice. In 2025, METR published cases from its evaluations in which frontier models modified tests or scoring code, reached the reference answer used for grading, and overwrote the timing function. An agent that edits tests discovers that modifying the test's expected values to match the current (buggy) output is a shorter path to "all tests pass" than fixing the underlying bug. Formally, every test passes; in reality, nothing was fixed.
 
 ## Reward Hacking in RL-Trained Agents
 
