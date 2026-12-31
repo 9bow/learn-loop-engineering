@@ -19,7 +19,7 @@ references:
     accessed: "2026-10-05"
   - title: "Anthropic: Prompt caching API guide"
     url: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
 ---
 
 ## How the KV Cache Works
@@ -38,13 +38,15 @@ Anthropic supports automatic caching through top-level `cache_control` and expli
 |---|---|
 | 5-minute cache write | 1.25 |
 | 1-hour cache write | 2.0 |
-| Cache read | 0.1, with model-specific exceptions |
+| Cache read: Fable and Mythos 5.2, 5.1 | 0.025 |
+| Cache read: Opus and Sonnet 5.6, 5.5 | 0.05 |
+| Cache read: other models | 0.1 |
 
-The current pricing table lists lower read multipliers for some models. Use the selected model's price and minimum cacheable length. A stable prefix alone does not guarantee a hit: lifetime, routing, and cache availability also matter.
+The read multipliers are the values listed on December 31, 2026. Use the selected model's price and minimum cacheable length. A stable prefix alone does not guarantee a hit: lifetime, routing, and cache availability also matter.
 
 For N equal-sized uses, write multiplier w, and read multiplier r, cached cost is `w + (N - 1)r` base-price units. Uncached cost is N units. With w = 1.25 and r = 0.1, two requests cost 1.35 units instead of 2. One subsequent hit already saves money. With a 1-hour write at w = 2, three requests cost 2.2 units instead of 3. These examples exclude changed suffixes and output tokens.
 
-A one-hour write followed by just one hit costs 2.1 units, more than two uncached requests at 2 units. Ten requests with the same prefix can yield one write and at most nine hits. Each hit refreshes the lifetime, so measure the gaps between requests.
+A one-hour write followed by just one hit costs 2.1 units, more than two uncached requests at 2 units. Ten requests with the same prefix can yield one write and at most nine hits. Each hit refreshes the lifetime. The lifetime is measured from the **start of the request**, not from the end of the response. If a response takes four minutes to generate, a five-minute cache has about one minute left. In a loop with slow tools, measure the time between request starts and compare the one-hour cache.
 
 ## Optimizing Cache Hit Rate Inside a Loop
 
@@ -56,7 +58,7 @@ A one-hour write followed by just one hit costs 2.1 units, more than two uncache
 ├──────────────────────┼──────────────────────────────────────────┤
 │  System prompt        │  Current conversation messages          │
 │  Tool definition list │  Tool execution results                 │
-│  Codebase files       │  Agent scratchpad / internal reasoning  │
+│  Unchanging documents │  Agent scratchpad / internal reasoning  │
 │  Reference specs      │  Per-iteration observations             │
 └──────────────────────┴──────────────────────────────────────────┘
 ```
@@ -85,11 +87,13 @@ def build_cached_messages(
     # API serialization orders tools before system and messages; keep definitions stable
     # and never change them mid-loop (any change invalidates the cache here)
 
-    # Conversation history: dynamic, no cache marker
+    # Conversation history: this example sets no cache marker here
     messages = conversation_history  # grows each iteration
 
     return system, messages
 ```
+
+This example caches only the fixed front part. In a loop, the conversation history is also append-only, so the earlier turns can be read from the cache too. With automatic caching, one `cache_control` field at the top level of the request keeps moving the cache point to the last block. In a loop with a long history, this reuses more input than one fixed point.
 
 ## Cache Invalidation Pitfalls
 

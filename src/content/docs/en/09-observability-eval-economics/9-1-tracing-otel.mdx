@@ -56,7 +56,7 @@ This trace starts with an agent invocation. If an HTTP handler had already start
 │                                                                 │
 │  ├── chat  (model call span — created each iteration)           │
 │  │   gen_ai.operation.name   = "chat"                           │
-│  │   gen_ai.request.model    = "claude-opus-4-5"                │
+│  │   gen_ai.request.model    = "claude-opus-5-6"                │
 │  │   gen_ai.usage.input_tokens  = 4200                          │
 │  │   gen_ai.usage.output_tokens =  312                          │
 │  │                                                              │
@@ -78,7 +78,7 @@ The **invoke_agent span** wraps the entire lifetime of an agent loop. It opens w
 |---|---|---|
 | `gen_ai.provider.name` | model client | `"anthropic"`, `"openai"` |
 | `gen_ai.operation.name` | all | `"invoke_agent"`, `"chat"`, `"execute_tool"` |
-| `gen_ai.request.model` | chat | `"claude-sonnet-4-5"` |
+| `gen_ai.request.model` | chat | `"claude-sonnet-5-6"` |
 | `gen_ai.agent.name` | invoke_agent | `"research_agent"` |
 | `gen_ai.agent.description` | invoke_agent | human-readable purpose of the agent |
 | `gen_ai.tool.name` | execute_tool | `"bash"`, `"web_search"` |
@@ -118,7 +118,7 @@ def run_agent_loop(task: str, tools: list) -> str:
                 attributes={
                     "gen_ai.provider.name": "anthropic",
                     "gen_ai.operation.name": "chat",
-                    "gen_ai.request.model": "claude-sonnet-4-5",
+                    "gen_ai.request.model": "claude-sonnet-5-6",
                 }
             ) as chat_span:
                 response = call_model(messages)

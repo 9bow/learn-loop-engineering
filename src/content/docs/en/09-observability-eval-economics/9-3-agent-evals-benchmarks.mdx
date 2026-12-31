@@ -26,13 +26,27 @@ references:
   - title: "SWE-bench — Datasets"
     url: "https://www.swebench.com/SWE-bench/guides/datasets/"
     accessed: "2026-12-26"
+  - title: "SWE-agent repository: maintenance status and successor"
+    url: "https://github.com/SWE-agent/SWE-agent"
+    accessed: "2026-12-31"
+  - title: "Terminal-Bench 2.0 (arXiv:2601.11868)"
+    url: "https://arxiv.org/abs/2601.11868"
+    accessed: "2026-12-31"
+  - title: "Yao et al. — τ-bench (arXiv:2406.12045)"
+    url: "https://arxiv.org/abs/2406.12045"
+    accessed: "2026-12-31"
 ---
 
 ## What Is SWE-bench?
 
 **SWE-bench** is a benchmark constructed from real GitHub repositories: each instance pairs an issue (a bug report or feature request submitted to a popular Python project) with the commit that resolved it. The agent's task is to read the issue description and a snapshot of the codebase, then produce a code change.
 
-The scoring criterion is intentionally strict. **The agent's code change is applied to the repository, and the issue's associated test suite must pass entirely.** A plausible explanation or a similar-looking diff is not enough — the tests must actually run and turn green.
+The scoring criterion is strict. The agent's code change is applied to the repository, and two groups of tests must both pass before the issue counts as resolved.
+
+- `FAIL_TO_PASS`: tests that fail before the fix and must pass after it. They show that the issue is resolved.
+- `PASS_TO_PASS`: tests that pass before the fix and must still pass after it. They show that existing behavior still works.
+
+A plausible explanation or a similar-looking diff is not enough. The tests must actually run and pass.
 
 This design matters for a reason. Earlier NLP benchmarks measured text similarity or multiple-choice accuracy. SWE-bench measures the **concrete outcome of real actions**: the agent reads files, modifies code, and a test verifies that the modification works.
 
@@ -70,17 +84,19 @@ Try two patches that both meet an issue's public requirements but use different 
 
 ## SWE-agent and the ACI Concept
 
-The most important contribution of the SWE-agent paper is not the score itself but the introduction of the **ACI (Agent-Computer Interface)** concept. SWE-agent's initial version achieved 12.5%, a meaningful result by the standards of its time. What matters most is the design principle that made it possible.
+The most important contribution of the SWE-agent paper is not the score itself but the introduction of the **ACI (Agent-Computer Interface)** concept. With GPT-4 Turbo, SWE-agent resolved 12.47% of the full test set. The previous best was 3.8%, from a non-interactive system that retrieved files and passed them to the model once.
 
-Earlier approaches handed the agent unrestricted bash shell access: read files, modify them, run anything. The SWE-agent researchers argued this actually confused agents by overwhelming them with choice. Instead, they provided an interface **deliberately narrowed and tuned for code-editing work**.
+The researchers also measured the effect of the interface itself. On SWE-bench Lite, SWE-agent resolved 10.7 percentage points more tasks than an agent with the same model and only the default Linux shell. SWE-agent could still use bash. It added a **small set of commands made for finding and editing code**.
 
-The ACI design principles are as follows.
+The interface has these features.
 
-**Bounded command set**: Rather than hundreds of raw bash commands, the agent receives a small number of purpose-built tools: `view_file`, `edit_file`, `search_code`, `run_tests`, and a handful of others. This makes tool selection unambiguous and reduces parameter hallucinations.
+**A few commands with clear purposes**: The agent views files with `open`, `goto`, `scroll_up`, and `scroll_down`. It finds code with `find_file`, `search_dir`, and `search_file`. It changes files with `edit` and `create`. It runs tests through bash.
 
-**Actionable error messages**: When a tool fails, the error message is not a raw system string like "Error: permission denied". Instead it reads something like "The line number you specified exceeds the file length. The file has 45 lines." The agent can immediately decide its next action based on this context.
+**A linter guardrail at edit time**: `edit` checks syntax with a linter. If it finds an error, it discards the edit, shows the error with the code before and after, and asks the agent to try again.
 
-**Context window management**: Rather than loading entire files into context at once, the interface shows only the 50–100 lines around the current editing position. This reduces context waste and keeps the agent focused.
+**Short, useful observations**: The file viewer shows at most 100 lines at a time. In the paper's Lite comparison, the 100-line window resolved 18.0% of tasks, a 30-line window resolved 14.3%, and showing the full file resolved 12.7%. Observations older than the last five are collapsed to one line each.
+
+The SWE-agent repository is now in maintenance-only mode. Its developers recommend the successor, mini-SWE-agent, which uses only bash. This does not show that the ACI study was wrong. It shows that an interface that helped 2024 models must be measured again with later models.
 
 ## Evaluation Harness and Isolation
 
@@ -96,6 +112,18 @@ Data contamination cannot be ruled out from an issue date alone. Public issues, 
 
 **Hidden cost and time variables**: A system allowed 100 API calls per issue and one allowed only 10 are not comparable at face value. When reading benchmark reports, always check iterations, total tokens, and wall-clock time alongside the resolve rate.
 
-**Language specificity**: SWE-bench is entirely Python. Agent performance on TypeScript, Rust, or Go codebases cannot be reliably predicted from SWE-bench scores alone.
+**Language and task scope**: The original, Lite, and Verified sets are Python. Use a separate evaluation such as Multilingual for other languages. An issue-fixing score does not represent building new products or running operations.
+
+## Benchmarks Beyond Code Fixes
+
+Choose a benchmark that matches the type of work.
+
+| Benchmark | What it measures | How to read it |
+|---|---|---|
+| SWE-bench Pro | Longer software engineering tasks | OpenAI recommends reporting it instead of Verified, but also found some contamination |
+| Terminal-Bench 2.0 | 89 hard tasks in terminal environments | Each task has its own environment and tests. Frontier agents scored below 65% at release |
+| τ-bench | Customer service that follows policies and uses APIs while talking to a user | It scores the database state at the end of the conversation |
+
+The τ-bench paper also proposed `pass^k`, which chapter 9-2 covers. In its 2024 experiments, models such as gpt-4o solved fewer than 50% of the tasks. In the retail domain, `pass^8`, where all eight attempts succeed, was below 25%. A single-attempt success rate hides this inconsistency.
 
 The next chapter shifts from evaluation accuracy to **loop economics** — the cost structure that accumulates with every iteration a loop runs.

@@ -19,14 +19,14 @@ references:
     accessed: "2026-10-05"
   - title: "Anthropic: Current model IDs"
     url: "https://platform.claude.com/docs/en/models/overview"
-    accessed: "2026-10-23"
+    accessed: "2026-12-31"
 ---
 
 ## Not Every Step Needs the Same Model
 
 An agent loop mixes tasks of very different complexity: deep reasoning about the next action to take, extraction of tool call parameters, simple text parsing, summarization of tool results. Routing all of these through the most expensive frontier model is wasteful.
 
-**Model routing** is the strategy of matching each task to the model tier that fits its complexity — reducing cost while preserving overall quality. Anthropic explicitly recommends task-complexity-based model selection in multi-agent systems.
+**Model routing** is the strategy of matching each task to the model tier that fits its complexity — reducing cost while preserving overall quality. As an example of the routing pattern, Anthropic's "Building Effective AI Agents" sends easy, common questions to a smaller model and hard, unusual questions to a more capable one.
 
 ## Model Tiers in an Agent Loop
 
@@ -52,6 +52,8 @@ An agent loop mixes tasks of very different complexity: deep reasoning about the
 
 In the orchestrator pattern these tiers map cleanly to architectural roles. The **orchestrator** plans the overall task and distributes subtasks, so a frontier model is appropriate. **Workers** execute concrete subtasks they have been assigned, so a mid-tier model is often sufficient. **Inner-loop** steps — tool result parsing, simple format conversion — can be handled by a light model.
 
+The price gap between tiers is large. On December 31, 2026, the input/output price per million tokens is $4/$20 for Claude Opus 5.6 and $2/$10 for Claude Sonnet 5.6. Claude Haiku 5.5 starts at $0.10/$0.50. Above these tiers, Claude Fable 5.2 ($8/$40) targets hard reasoning and long-horizon work. Each model has its own cache, so a loop that changes models between iterations may pay again to process a long history and lose the savings.
+
 ## RouteLLM: Data-Driven Routing
 
 **RouteLLM**, developed by the LMSYS research team, is an LLM routing system in which a learned classifier decides whether each query should go to a strong model or a weak model. The 2024 experiments routed between GPT-4 Turbo and Mixtral 8x7B. They retained 95% of GPT-4 performance under the reported benchmark settings while reducing cost. This is a historical result, not a guarantee for newer models or multi-turn agents.
@@ -64,15 +66,15 @@ Applied to an agent loop, a router at each iteration decides "can this step be h
 
 This is application pseudocode. The adapter preserves full assistant content and normalizes tool calls. It returns tool results using the Anthropic message format.
 
-The model IDs are examples from the October 23, 2026 catalog. They are not a universal ranking. The length heuristic needs task-specific evaluation.
+The model IDs are examples from the December 31, 2026 catalog. They are not a universal ranking. The length heuristic needs task-specific evaluation.
 
 ```python
 import json
 from enum import Enum
 
 class ModelTier(Enum):
-    FRONTIER = "claude-opus-5-5"
-    MID = "claude-sonnet-5-5"
+    FRONTIER = "claude-opus-5-6"
+    MID = "claude-sonnet-5-6"
     LIGHT = "claude-haiku-5-5"
 
 def route_iteration(messages, iteration, has_tool_result):
