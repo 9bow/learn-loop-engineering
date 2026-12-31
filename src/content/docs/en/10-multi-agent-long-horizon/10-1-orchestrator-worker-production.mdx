@@ -87,7 +87,7 @@ from dataclasses import dataclass
 class TaskSpec:
     goal: str               # what must be achieved
     tools: list             # available tool names
-    output_schema: dict     # expected JSON output schema
+    output_schema: dict     # expected output shape (shorthand, not JSON Schema)
     termination: str        # termination condition
     context: str = ""       # necessary background information
 

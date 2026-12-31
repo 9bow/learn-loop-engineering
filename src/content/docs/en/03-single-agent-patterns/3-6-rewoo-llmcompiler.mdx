@@ -87,8 +87,7 @@ def rewoo(model, tools: dict, task: str) -> str:
     # ② Worker: execute in order, substituting earlier variable values
     evidence: dict[str, str] = {}
     for var, tool_name, args_str in steps:
-        for k, v in evidence.items():
-            args_str = args_str.replace(k, v)
+        args_str = re.sub(r"#E\d+", lambda m: evidence.get(m.group(), m.group()), args_str)
         fn = tools.get(tool_name)
         if fn:
             try:

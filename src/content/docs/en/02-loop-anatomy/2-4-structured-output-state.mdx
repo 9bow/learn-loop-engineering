@@ -50,7 +50,7 @@ A prompt that asks for JSON is not constrained decoding. Use the provider's supp
 
 ## JSON Schema-Based Structured Output
 
-Structured output is defined the same way as the `input_schema` in tool definitions. The model is instructed to return JSON conforming to a given schema and is constrained not to deviate from it.
+Structured output uses JSON Schema, as the `input_schema` in tool definitions does. Pass the schema through the API's structured output parameter. Text in a prompt does not constrain generation.
 
 This is illustrative pseudocode; actual API signatures differ.
 
@@ -143,7 +143,7 @@ Several patterns exist for carrying state between iterations, each with differen
 | Structured notes | Key facts saved to a JSON file | Selective, precise | Requires upfront schema design |
 | Hybrid | Recent N messages + summary + structured notes | Balanced | More complex to implement |
 
-Production systems most commonly use the hybrid approach: only the most recent messages stay in the context window; long-term state is stored in structured files outside the window.
+For long tasks, the hybrid approach is a good first candidate. Only the most recent messages stay in the context window, and structured files outside the window hold the long-term state.
 
 ## Structured Output in Agent-to-Agent Communication
 
@@ -159,16 +159,27 @@ subtask_spec = {
         "focus_areas": ["sql_injection", "auth_bypass"]
     },
     "expected_output_schema": {
-        "vulnerabilities": [
-            {
-                "type": "string",
-                "severity": "high|medium|low",
-                "line": "integer",
-                "description": "string",
-                "recommendation": "string"
-            }
-        ],
-        "overall_risk": "high|medium|low|safe"
+        "type": "object",
+        "properties": {
+            "vulnerabilities": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "type": {"type": "string"},
+                        "severity": {"type": "string", "enum": ["high", "medium", "low"]},
+                        "line": {"type": "integer"},
+                        "description": {"type": "string"},
+                        "recommendation": {"type": "string"}
+                    },
+                    "required": ["type", "severity", "line", "description", "recommendation"],
+                    "additionalProperties": False
+                }
+            },
+            "overall_risk": {"type": "string", "enum": ["high", "medium", "low", "safe"]}
+        },
+        "required": ["vulnerabilities", "overall_risk"],
+        "additionalProperties": False
     }
 }
 ```

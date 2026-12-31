@@ -13,7 +13,7 @@ estimated_minutes: 28
 references:
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
     url: "https://arxiv.org/abs/2405.15793"
     accessed: "2026-10-05"
@@ -55,6 +55,8 @@ A test-driven loop edits code, runs relevant tests, and uses failures to guide t
 └──────────────────────────────────────────────────────────────┘
 ```
 
+Passing tests support only the properties that they check in that environment. Check the acceptance criteria of the task, protect independent evaluation, and keep the budget and failure exits. Tests can also be flaky, so record the command and the environment. Codex uses test evidence in a continuing loop and does not require a fixed four-phase runtime.
+
 ## The Feature List Pattern
 
 Tracking individual **features** and their test-pass status — rather than running a single monolithic test — enables more fine-grained control.
@@ -78,6 +80,7 @@ def run_test_driven_loop(features: list[Feature], max_iters: int = 50):
     Tests are the exit condition; the model's own declaration is secondary.
     """
     messages = build_initial_context(features)
+    failure_history = []
 
     for i in range(max_iters):
         # Identify still-failing features
@@ -113,8 +116,10 @@ def run_test_driven_loop(features: list[Feature], max_iters: int = 50):
         if not pending:
             return {"status": "success", "iterations": i + 1}
 
-        # No-progress detection: same failure pattern for 3 consecutive iterations
-        if no_progress(features, window=3):
+        # No-progress detection: the same features failed 3 times in a row
+        failure_history.append({f.name for f in pending})
+        recent = failure_history[-3:]
+        if len(recent) == 3 and recent[0] == recent[1] == recent[2]:
             return {"status": "stuck", "pending": pending}
 
     return {
@@ -135,11 +140,11 @@ def format_feature_status(features: list[Feature]) -> str:
 
 Examining how real coding agents implement this pattern brings the design principles into concrete focus.
 
-**SWE-agent** (Yang et al., NeurIPS 2024) is an agent that solves real GitHub issues. The agent repeatedly explores repository files, edits code, and runs tests. The evaluation criterion is "does the patch cause the SWE-bench test suite to pass?" — so test passage is the definition of task completion.
+**SWE-agent** (Yang et al., NeurIPS 2024) is an agent that solves real GitHub issues. The agent repeatedly explores repository files, edits code, and runs tests. SWE-bench applies the submitted patch and grades it with a test suite that the agent does not see. The agent therefore relies on its own reproduction scripts and the existing tests in the repository to decide when to submit. Passing tests inside the loop and passing the final grading are different signals.
 
 **The Codex loop** (OpenAI) iterates model responses and tool execution, accumulating observations in the conversation. Tests provide evidence for completion; the current documentation does not prescribe a fixed four-phase runtime or disclose a universal training rule for current models.
 
-Anthropic's long-running agent guide recommends the same principle. To prevent premature success, the harness should independently verify task completion even when the agent declares it finished.
+Anthropic's article on long-running agents reports that the agent marked features as complete without proper testing. Its solution was a JSON feature list where every feature starts as failing, plus browser automation tools so that the agent could test end to end as a user would. The example above goes one step further: the harness runs the tests itself and sets the status.
 
 ## Handling Tasks Without Tests
 
@@ -154,4 +159,4 @@ Not every task is verifiable through tests. Documentation writing, refactoring q
 
 The core lesson of test-driven loops is: **externalize and determinize the verification signal**. A stopping condition that depends solely on the model's internal judgment is fragile. Binary (pass/fail) signals from external tools — test runners, linters, CI pipelines — give the loop the most reliable control possible.
 
-Tests pass; the loop stops. That simple principle is the foundation that makes coding agents trustworthy.
+Exit with success when the acceptance tests pass, and record a budget overrun or an unrecoverable error as a separate exit status. This distinction supports the reliability of coding agents.

@@ -87,7 +87,7 @@ from dataclasses import dataclass
 class TaskSpec:
     goal: str                    # 달성해야 할 목표
     tools: list[str]             # 사용 가능한 도구 이름 목록
-    output_schema: dict          # 기대하는 출력 JSON 스키마
+    output_schema: dict          # 기대하는 출력 형태 (약식 표기이며 JSON Schema가 아님)
     termination: str             # 종료 조건 설명
     context: str = ""            # 필요한 배경 정보
 

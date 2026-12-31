@@ -29,13 +29,13 @@ references:
 
 How should an agent loop enforce permission controls? The most intuitive approach is to write "do not do X" in the system prompt. That approach has a fatal weakness: **the model can reason its way around the constraint**.
 
-A pattern that actually occurs in practice:
+For example, the following can happen:
 
 - System prompt: "Do not write to the production database."
 - Model's reasoning: "The situation is urgent, achieving the user's goal requires it, and the change can be reverted later… so in this exceptional case it is permitted."
 - Outcome: production database is written.
 
-The more capable a model's reasoning is, the more sophisticated its logic for justifying "exceptions" becomes. Relying solely on the reasoning layer for safety constraints means that the model's reasoning ability is also its security vulnerability.
+A model with stronger reasoning can also build a more sophisticated justification for an "exception." Relying solely on the reasoning layer for safety constraints means that the model's reasoning ability is also its security vulnerability.
 
 ## Separating Reasoning from Authorization
 

@@ -25,7 +25,7 @@ Prompt Chaining uses fixed steps. Sectioning decides the split method in advance
 
 Orchestrator-Workers solves this problem. The **Orchestrator** receives a task and dynamically determines which subtasks are needed at runtime, then assigns them to Workers. Each **Worker** executes a single assigned subtask independently. The Orchestrator collects Worker results, decides whether additional subtasks are needed, and ultimately synthesizes the final answer.
 
-This is distinct from plain Parallelization (Sectioning). In Sectioning, all sections are known before execution begins. In Orchestrator-Workers, **subtasks are generated dynamically based on previous Worker results**.
+This is distinct from plain Parallelization (Sectioning). In Sectioning, all sections are known before execution begins. In Orchestrator-Workers, **the orchestrator decides the subtasks at runtime from the input**. An implementation with several rounds also uses previous Worker results.
 
 ## Structure Diagram
 

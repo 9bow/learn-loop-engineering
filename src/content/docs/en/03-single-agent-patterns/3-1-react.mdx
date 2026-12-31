@@ -13,7 +13,7 @@ estimated_minutes: 30
 references:
   - title: "Yao et al. — ReAct: Synergizing Reasoning and Acting in Language Models (arXiv:2210.03629)"
     url: "https://arxiv.org/abs/2210.03629"
-    accessed: "2026-12-26"
+    accessed: "2026-12-31"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
@@ -59,8 +59,6 @@ Thought does not call any tool. It is the model's **verbal working memory** — 
 This is conceptual pseudocode for illustration; actual API signatures may differ.
 
 ```python
-import json
-
 def react_loop(model, tools: dict, task: str, max_steps: int = 10) -> str:
     """
     ReAct loop: repeats Thought-Action-Observation.
@@ -116,6 +114,13 @@ def calculator(left: float, right: float) -> str:
            for x in (left, right)):
         raise ValueError("Expected two finite numbers between -10**9 and 10**9")
     return str(left * right)
+
+
+result = react_loop(
+    model=model,
+    tools={"search": search, "calculator": calculator},
+    task="Tell me the flight distance from Seoul to Paris in km, then calculate half of it.",
+)
 ```
 
 ## Performance: ALFWorld and WebShop Benchmarks
@@ -137,7 +142,7 @@ Appending actions and observations can quickly fill the context when tool output
 
 ### 2. Cascading Errors
 
-If the first Action calls the wrong tool or sends a malformed query, that flawed Observation corrupts the next Thought, and the corrupted Thought spoils the next Action. **Errors compound through the loop like compound interest.** ReAct has no built-in mechanism to detect or recover from this cascading effect — which is exactly why the next chapter introduces the Reflexion pattern.
+If the first Action calls the wrong tool or sends a malformed query, that flawed Observation corrupts the next Thought, and the corrupted Thought spoils the next Action. **Errors compound through the loop like compound interest.** The paper reports that Thoughts help the model handle exceptions and adjust its plan. That recovery happens only when the model notices the problem in an observation. The loop has no separate evaluator, and it does not carry a failed attempt into the next one. Reflexion, in the next chapter, adds both.
 
 ```text
 ┌───────────────────────────────────────────────────────────┐
@@ -146,8 +151,8 @@ If the first Action calls the wrong tool or sends a malformed query, that flawed
 │     Strengths      │          Weaknesses                  │
 ├────────────────────┼──────────────────────────────────────┤
 │ Visible reasoning  │ Unbounded linear context growth      │
-│ Natural tool use   │ No automatic cascading-error recovery│
-│ Simple to implement│ Cache hit rate drops (variable Thoughts)│
+│ Natural tool use   │ No evaluator apart from the model    │
+│ Simple to implement│ Full history is resent at every step │
 │ General purpose    │ Step count is non-deterministic      │
 └────────────────────┴──────────────────────────────────────┘
 ```
@@ -156,7 +161,7 @@ If the first Action calls the wrong tool or sends a malformed query, that flawed
 
 **Enforce a `max_steps` guard**: Always hard-code a maximum iteration count. Thoughts can loop, and the model may never declare `end_turn` on its own.
 
-**Scope Thought length**: A system-prompt instruction such as "keep your Thought to one or two concise sentences" slows context bloat meaningfully.
+**Scope Thought length**: A system-prompt instruction such as "keep your Thought to one or two concise sentences" can slow context growth.
 
 **Summarize tool output**: Avoid dropping a full web-search result page verbatim into context. A lightweight summarization call or simple parsing step compresses the observation and directly mitigates the linear-growth weakness.
 
@@ -164,4 +169,4 @@ If the first Action calls the wrong tool or sends a malformed query, that flawed
 
 ## ReAct's Lasting Influence on Modern Agent Frameworks
 
-ReAct is more than a single paper. It established a shared vocabulary that all subsequent agentic loop patterns build on. LangChain's `AgentExecutor`, LangGraph's node-edge graphs, the OpenAI Agents SDK loop, and Anthropic's tool-use documentation all stand on the Thought-Action-Observation skeleton. The Reflexion pattern covered in the next chapter "adds an outer trial loop to solve ReAct's inability to recover from errors." Plan-and-Execute "splits the Thought phase into a dedicated Planner model." Understanding ReAct is the prerequisite for understanding every one of these variations.
+ReAct is more than a single paper. It left a vocabulary that people still use to describe agentic loops. Current tool-calling loops follow the same structure: the model chooses an action, code runs the tool, and the result goes back to the model. Many of them no longer ask for the Thought as separate text. The Reflexion pattern covered in the next chapter adds an outer trial loop and an evaluator, so that the lessons of a failed attempt reach the next one. Plan-and-Execute "splits the Thought phase into a dedicated Planner model." Understanding ReAct is the prerequisite for understanding every one of these variations.

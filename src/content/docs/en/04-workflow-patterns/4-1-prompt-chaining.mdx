@@ -48,7 +48,7 @@ Prompt Chaining solves this through decomposition. **Each LLM call performs exac
 │  └────┬─────┘                                                    │
 │       │   Output: 5 bullet points                                │
 │       ▼                                                          │
-│  Gate: Are there exactly 5 bullets? (fail → retry)              │
+│  Gate: Are there exactly 5 bullets? (fail → abort)              │
 │       ▼                                                          │
 │  ┌──────────┐                                                    │
 │  │ LLM Call │  "Convert into a 280-character social-media post." │
@@ -105,8 +105,8 @@ def is_korean(text: str) -> bool:
     return any("가" <= c <= "힣" for c in text)
 
 def has_five_bullets(text: str) -> bool:
-    """Check whether the text has at least 5 bullet points."""
-    return text.count("•") >= 5 or text.count("-") >= 5
+    """Check that exactly 5 lines start with '• '."""
+    return sum(line.lstrip().startswith("• ") for line in text.splitlines()) == 5
 
 pipeline = [
     Step(
@@ -119,7 +119,7 @@ pipeline = [
         name="summarize",
         prompt_template="Extract the five key points as '• ' bullets:\n\n{input}",
         gate=has_five_bullets,
-        gate_error_msg="Fewer than 5 bullet points found.",
+        gate_error_msg="Expected exactly 5 bullet points.",
     ),
     Step(
         name="convert",
@@ -151,7 +151,7 @@ Three design strategies mitigate this:
 | Steps are clearly separated and order is fixed | Excellent fit |
 | Human review of intermediate results is needed | Excellent fit |
 | Few steps (3–7) | Good fit |
-| Each step's quality is automatically verifiable | Required |
+| Each step's quality is automatically verifiable | Recommended (enables gates) |
 | Step order varies by task | Poor fit → consider Routing |
 | Steps are mutually independent | Poor fit → consider Parallelization |
 

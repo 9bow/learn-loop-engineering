@@ -63,18 +63,19 @@ references:
 ```python
 # 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
 
-while True:
-    response = model.generate(messages, tools=tools)
-    messages.append(assistant(response))
+def run_until_end_turn(messages: list, tools: list) -> dict:
+    while True:
+        response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
 
-    # 의미적 완료: 모델이 "끝"을 선언
-    if response.stop_reason == "end_turn":
-        return {"status": "success", "result": response.content}
+        # 의미적 완료: 모델이 "끝"을 선언
+        if response.stop_reason == "end_turn":
+            return {"status": "success", "result": response.content}
 
-    # 아직 할 일이 있음: 도구 실행 후 계속
-    for call in response.tool_calls:
-        result = run_tool(call)
-        messages.append(tool_result(result))
+        # 아직 할 일이 있음: 도구 실행 후 계속
+        for call in response.tool_calls:
+            result = run_tool(call)
+            messages.append(tool_result(result))
 ```
 
 이 경로만 믿으면 위험하다. 모델은 실제로 작업이 완료되지 않았음에도 "완료됐다"고 선언할 수 있다. 이른 성공 종료(premature success)는 Anthropic의 장기 실행 에이전트 가이드에서 명시적으로 경계하는 실패 모드다. 의미적 완료를 **검증자(verifier)**가 재확인하는 구조가 필요하다(6-2, 6-3, 6-4 챕터 참조).
@@ -88,19 +89,21 @@ while True:
 
 MAX_ITERATIONS = 30
 
-for iteration in range(MAX_ITERATIONS):
-    response = model.generate(messages, tools=tools)
-    messages.append(assistant(response))
 
-    if response.stop_reason == "end_turn":
-        return {"status": "success", "result": response.content}
+def run_with_iteration_limit(messages: list, tools: list) -> dict:
+    for iteration in range(MAX_ITERATIONS):
+        response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
 
-    for call in response.tool_calls:
-        result = run_tool(call)
-        messages.append(tool_result(result))
+        if response.stop_reason == "end_turn":
+            return {"status": "success", "result": response.content}
 
-# 최대 반복 수 도달 시
-return {"status": "max_iterations_exceeded", "partial": get_current_state()}
+        for call in response.tool_calls:
+            result = run_tool(call)
+            messages.append(tool_result(result))
+
+    # 최대 반복 수 도달 시
+    return {"status": "max_iterations_exceeded", "partial": get_current_state()}
 ```
 
 max_iterations를 얼마로 설정할지는 태스크 복잡도에 따라 다르다. 단순 QA는 5회, 복잡한 코딩 에이전트는 50~100회가 적정할 수 있다. 너무 낮으면 정상 작업이 중단되고, 너무 높으면 안전망 역할을 못 한다.
@@ -151,21 +154,24 @@ def detect_no_progress(history: list, window: int = 3) -> bool:
 
 
 # 루프에서 사용
-history = []
+def run_with_progress_check(messages: list, tools: list) -> dict:
+    history = []
 
-for iteration in range(MAX_ITERATIONS):
-    response = model.generate(messages, tools=tools)
-    messages.append(assistant(response))
+    for iteration in range(MAX_ITERATIONS):
+        response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
 
-    if response.stop_reason == "end_turn":
-        return {"status": "success", "result": response.content}
+        if response.stop_reason == "end_turn":
+            return {"status": "success", "result": response.content}
 
-    results = [run_tool(call) for call in response.tool_calls]
-    messages.extend(tool_result(r) for r in results)
+        results = [run_tool(call) for call in response.tool_calls]
+        messages.extend(tool_result(r) for r in results)
 
-    history.append(step_signature(response.tool_calls, results))
-    if detect_no_progress(history, window=3):
-        return {"status": "no_progress", "last_state": get_current_state()}
+        history.append(step_signature(response.tool_calls, results))
+        if detect_no_progress(history, window=3):
+            return {"status": "no_progress", "last_state": get_current_state()}
+
+    return {"status": "max_iterations_exceeded", "partial": get_current_state()}
 ```
 
 상태를 기다리는 폴링 도구는 정상일 때도 같은 결과를 반복할 수 있으므로 별도의 시간 한도로 관리한다.

@@ -57,7 +57,7 @@ Anthropic's Building Effective AI Agents distinguishes two sub-patterns of paral
 └────────────────────────────────────────────────────────────────┘
 ```
 
-The canonical use case for Sectioning is processing long documents. Summarizing a 100-page report in one prompt runs into context limits and the "lost in the middle" problem. Splitting it into 10 sections of 10 pages each, summarizing each in parallel, and then aggregating the 10 summaries yields more uniform quality throughout.
+The canonical use case for Sectioning is processing long documents. A single prompt for a long report can exceed the context limit or underuse the middle of the document. Splitting a 100-page report into 10 sections, summarizing them in parallel, and merging the summaries makes sure that every section is covered. The cost is that connections across sections can be lost.
 
 **Critical prerequisite**: the sections must actually be independent. If Section B's summary needs to reference Section A's content, parallelization is not possible — Prompt Chaining or Orchestrator-Workers is a better fit.
 
@@ -83,7 +83,7 @@ The canonical use case for Sectioning is processing long documents. Summarizing 
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Voting is fundamentally the same idea as Self-Consistency from chapter 3 — implemented at the **workflow level**. Self-Consistency has a single agent sample the same problem multiple times and vote internally. Workflow Voting runs multiple independent LLM calls (possibly with different temperature settings or different system prompts) in parallel and aggregates externally.
+Voting is fundamentally the same idea as Self-Consistency from chapter 3 — implemented at the **workflow level**. Self-Consistency has a single agent sample the same problem multiple times and vote internally. Workflow Voting runs multiple independent LLM calls (possibly with different system prompts or different models) in parallel and aggregates externally.
 
 Voting is especially effective for **classification and binary decisions**: content safety checks, approve/reject decisions, quality threshold assessments. For binary outputs, voting can help when individual predictions are useful and their errors are sufficiently diverse.
 
@@ -129,7 +129,6 @@ async def voting(
     model,
     question: str,
     n_votes: int = 5,
-    temperature: float = 0.7,
 ) -> str:
     """
     Run the same question N times independently and decide by majority vote.
@@ -137,7 +136,6 @@ async def voting(
     async def single_vote() -> str:
         result = await model.generate_async(
             [{"role": "user", "content": question}],
-            temperature=temperature,
         )
         return result.text.strip()
 
@@ -149,7 +147,7 @@ async def voting(
 
 ## Cost Structure of Parallelization
 
-Parallelization cuts latency but **does not cut cost**. N parallel calls cost N times as much in tokens as a single call. Parallelization is optimal when both of the following hold simultaneously:
+Parallelization cuts latency but **does not cut cost**. Voting repeats the same task N times, so it costs about N times the tokens. Sectioning divides the input, so it does not cost N times as much. It still adds the instructions repeated in each section and the merge call. Parallelization is optimal when both of the following hold simultaneously:
 
 | Condition | Rationale |
 |-----------|-----------|

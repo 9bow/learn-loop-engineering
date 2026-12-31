@@ -23,7 +23,7 @@ references:
 
 The previous chapter introduced the concept of context rot as a theoretical degradation of reasoning quality. This chapter grounds one critical facet of that problem in empirical research. **Liu et al. (2024)**, published in TACL as "Lost in the Middle" (arXiv:2307.03172), systematically analyzed how LLMs use relevant information in long contexts.
 
-The researchers designed a question-answering task where the correct answer was hidden in one of twenty documents. The key variable was the **position of the answer document** — which slot among the twenty it occupied. The results were unambiguous. Accuracy was high when the answer appeared in the first or last document, and **dropped substantially when the answer was placed in the middle (positions 5–15)**. The researchers named this pattern the **U-shaped curve**.
+The researchers designed a question-answering task where one of several documents contained the answer. The key variables were the **position of the answer document** and the number of documents (10, 20, or 30). Accuracy was high when the answer was near the beginning or end, and it **dropped when the answer was in the middle**. The researchers called this pattern the **U-shaped curve**. The accuracy of GPT-3.5-Turbo fell by more than 20% depending on position. With 20 and 30 documents, its lowest accuracy was below its score with no documents at all (56.1%).
 
 ```text
 ┌──────────────────────────────────────────────────────────┐
@@ -45,7 +45,7 @@ The researchers designed a question-answering task where the correct answer was 
 
 ## Why Is the Middle Vulnerable?
 
-The graph shows task accuracy as the relevant document moves through the context. Primacy and recency offer a possible explanation, but the effect varies by model, task and input format. To test it, move the same evidence to the start, middle and end while keeping the question and total length fixed. Compare accuracy on the intended model. These scores do not reveal its internal attention weights.
+The graph is a sketch of how task accuracy changes as the relevant document moves through the context. The bars are not measured values. Primacy and recency offer a possible explanation, but the effect varies by model, task and input format. To test it, move the same evidence to the start, middle and end while keeping the question and total length fixed. Compare accuracy on the intended model. These scores do not reveal its internal attention weights.
 
 ## How This Manifests in a Loop
 
@@ -70,7 +70,7 @@ def read_file_with_position_awareness(messages: list, filepath: str) -> list:
     # If the same file was read before, replace it with a summary (remove from middle)
     messages = replace_old_file_reads(messages, filepath, summary_only=True)
 
-    # Append the current file content at the end (high-attention zone)
+    # Append the current file content at the end (a position that scored well in the study)
     messages.append({
         "role": "tool",
         "content": f"[Current content of {filepath}]\n{file_content}"
@@ -93,12 +93,12 @@ def replace_old_file_reads(messages: list, filepath: str, summary_only: bool) ->
 
 ## Mitigation Strategies
 
-The U-shaped curve cannot be eliminated, but its impact can be reduced through loop design.
+The study measured models from 2023, so do not assume that your current model shows the same drop. If you do measure one, loop design can reduce its impact.
 
 | Strategy | Description | Effect |
 |----------|-------------|--------|
 | **Fresh reload** | Re-read needed files and place them at the end of the context | Bypasses the middle blind spot |
-| **Front-load key facts** | Fix constraints and immutable goals in the system prompt | Exploits the high-attention front zone |
+| **Front-load key facts** | Fix constraints and immutable goals in the system prompt | Uses the front position, which scored well |
 | **Compress the middle** | Summarize or delete stale tool results to shrink the middle zone | Reduces the size of the vulnerable region itself |
 | **Sub-agent isolation** | Each agent in a multi-agent system holds its own context | Prevents middle accumulation altogether |
 

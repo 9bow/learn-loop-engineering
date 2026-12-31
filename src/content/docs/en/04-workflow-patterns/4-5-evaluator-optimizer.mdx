@@ -16,7 +16,7 @@ references:
     accessed: "2026-10-05"
   - title: "Zheng et al. — Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (arXiv:2306.05685)"
     url: "https://arxiv.org/abs/2306.05685"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
     accessed: "2026-10-05"
@@ -97,7 +97,7 @@ def evaluator_optimizer(
     rubric: str,
     pass_threshold: float = 0.85,
     max_iterations: int = 4,
-) -> str:
+) -> tuple[str, bool]:
     """
     Generator produces output; Evaluator scores and provides feedback.
     Loop repeats until the pass threshold is met.
@@ -114,7 +114,7 @@ def evaluator_optimizer(
                 for i, f in enumerate(feedback_history)
             )
             gen_context = (
-                f"{task}\n\nFeedback from previous attempts:\n{previous_feedback}\n\n"
+                f"{task}\n\nPrevious output:\n{output}\n\nFeedback from previous attempts:\n{previous_feedback}\n\n"
                 "Produce an improved result incorporating this feedback."
             )
 
@@ -135,24 +135,23 @@ def evaluator_optimizer(
         )
         eval_result = evaluator_model.generate(
             [{"role": "user", "content": eval_prompt}],
-            temperature=0.0,  # evaluation should be deterministic
         )
         evaluation = parse_evaluation(eval_result.text)
 
         # ③ Pass verdict
         if evaluation.score >= pass_threshold:
-            break
+            return output, True
 
         feedback_history.append(evaluation.feedback)
 
-    return output
+    return output, False  # limit reached: tell the caller that it did not pass
 ```
 
 ## Goodhart's Law and Evaluator Drift
 
-The most dangerous failure mode of Evaluator-Optimizer is **Goodhart's Law**: "When a measure becomes a target, it ceases to be a good measure." If the Generator is repeatedly optimized against the Evaluator's rubric, Evaluator scores may climb while **actual quality stagnates or degrades** — a phenomenon called **Evaluator Drift**.
+The most dangerous failure mode of Evaluator-Optimizer is **Goodhart's Law**: "When a measure becomes a target, it ceases to be a good measure." If the output is revised again and again to raise the Evaluator's score, Evaluator scores may climb while **actual quality stagnates or degrades** — a phenomenon called **Evaluator Drift**.
 
-In practice this means the Generator learns to "game" the Evaluator. If the Evaluator uses response length as a proxy for quality, the Generator produces verbose output devoid of substance.
+This course uses that name for the effect. The model weights do not change, but accumulated feedback pushes the output toward the gaps in the rubric. If the Evaluator gives longer answers a higher score, each revision grows longer without adding substance.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -170,7 +169,7 @@ In practice this means the Generator learns to "game" the Evaluator. If the Eval
 
 ## Connection to LLM-as-Judge
 
-The Evaluator in this pattern is a workflow-level application of the **LLM-as-Judge** approach. Zheng et al. (NeurIPS 2023) found that GPT-4 as a judge agrees with human preferences **more than 80% of the time** — comparable to the inter-human agreement rate. That said, LLM judges carry their own biases: position bias (favoring whichever answer appears first), verbosity bias (favoring longer answers), and self-enhancement bias (favoring their own stylistic patterns). Mitigation techniques include position swapping (evaluate the pair in both orders), CoT evaluation (write reasoning before scoring), and reference-based evaluation.
+The Evaluator in this pattern is a workflow-level application of the **LLM-as-Judge** approach. Zheng et al. (NeurIPS 2023) found that GPT-4 as a judge agrees with human preferences **more than 80% of the time** — comparable to the inter-human agreement rate. That said, LLM judges can show biases: position bias (favoring whichever answer appears first), verbosity bias (favoring longer answers), and self-enhancement bias (favoring their own answers). The paper did not have enough data to conclude whether self-enhancement bias exists. Mitigation techniques include position swapping (evaluate the pair in both orders), CoT evaluation (write reasoning before scoring), and reference-based evaluation.
 
 ## Conditions Where Evaluator-Optimizer Shines
 

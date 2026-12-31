@@ -13,13 +13,16 @@ estimated_minutes: 32
 references:
   - title: "Madaan et al. — Self-Refine: Iterative Refinement with Self-Feedback (arXiv:2303.17651)"
     url: "https://arxiv.org/abs/2303.17651"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Wang et al. — Self-Consistency Improves Chain of Thought Reasoning (arXiv:2203.11171)"
     url: "https://arxiv.org/abs/2203.11171"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
+  - title: "Claude Docs: Working with the Messages API"
+    url: "https://platform.claude.com/docs/en/build-with-claude/working-with-messages"
+    accessed: "2026-12-31"
 ---
 
 ## 두 가지 자기 개선 전략
@@ -102,7 +105,7 @@ def self_refine(model, task: str, max_iterations: int = 3) -> str:
 
 ### Self-Refine의 성능과 실패 모드
 
-Self-Refine 논문은 대화 생성, 코드 최적화, 수학 추론 등 7개 태스크에서 평균 **약 +20% absolute** 개선을 보고했다. 단, 이 수치는 태스크마다 편차가 크고, 평가 기준이 다양하므로 맥락 없이 인용할 때 주의가 필요하다.
+Self-Refine 논문은 대화 생성, 코드 최적화, 수학 추론 등 7개 태스크에서 평균 **약 20%p(절대 차이)** 개선을 보고했다. 태스크마다 편차가 크고 평가 기준도 다르다. 수학 추론에서는 개선이 작았는데, 모델이 자기 풀이의 오류를 정확히 찾지 못했기 때문이다. 외부 신호로 오답 여부를 알려 주면 수학에서도 개선 폭이 5%p 이상으로 커졌다.
 
 가장 흔한 실패 모드는 **아첨적 비판(sycophantic critique)**이다. 모델은 자신이 생성한 답변을 비판할 때 실제로 잘못된 부분이 있어도 "대체로 잘 작성됐습니다" 같은 긍정적 평가를 내놓는 경향이 있다. 이를 방지하기 위해 "반드시 세 가지 구체적 약점을 찾아라"처럼 비판 프롬프트에 의무 비판 조건을 넣는 방식이 사용된다.
 
@@ -154,7 +157,7 @@ def self_consistency(
         # 각 샘플은 독립적: 이전 샘플의 영향 없음
         response = model.generate(
             messages=[{"role": "user", "content": task}],
-            temperature=temperature,  # 다양성 확보를 위해 0보다 큰 값
+            temperature=temperature,  # 지원하지 않는 모델에서는 생략
         )
         # 최종 답만 추출 (추론 과정은 버림)
         answer = extract_final_answer(response.text)
@@ -170,9 +173,11 @@ def self_consistency(
 
 | 벤치마크 | 개선 수치 |
 |---------|---------|
-| GSM8K (초등 수학) | **+17.9%** absolute |
-| SVAMP (수학 응용) | **+11.0%** absolute |
-| AQuA (대수 추론) | **+12.2%** absolute |
+| GSM8K (초등 수학) | **+17.9%p** |
+| SVAMP (수학 응용) | **+11.0%p** |
+| AQuA (대수 추론) | **+12.2%p** |
+
+기준선은 그리디 디코딩을 쓴 CoT 프롬프팅이고, 논문은 문제마다 출력 40개를 샘플링했다.
 
 수학·논리 추론처럼 **정답이 명확히 하나인 태스크**에서 특히 효과적이다. 반면 창의적 글쓰기나 열린 질문에서는 "다수결"이라는 집계 방식 자체가 의미 없다. 여러 창의적 답 중 어느 것이 "더 맞다"고 말할 수 없기 때문이다.
 
@@ -181,7 +186,7 @@ def self_consistency(
 | 차원 | Self-Refine | Self-Consistency |
 |------|------------|-----------------|
 | 핵심 메커니즘 | 반복 비판·수정 | Fan-out 후 다수결 |
-| LLM 호출 수 | 이터레이션 × 2~3 | N 샘플 (병렬 가능) |
+| LLM 호출 수 | 최초 생성 1회 + 이터레이션당 2회 | N 샘플 (병렬 가능) |
 | 병렬화 가능 여부 | 불가 (순차 의존) | 가능 |
 | 적합 태스크 | 오픈엔드, 글쓰기, 코드 품질 | 수학, 논리, 단일 정답 |
 | 주요 실패 모드 | 아첨적 비판 | 분산 과다 (N이 작을 때) |
@@ -191,6 +196,6 @@ def self_consistency(
 
 **Self-Refine에서**: Critique 단계에 도메인별 루브릭(채점 기준표)을 제공하면 아첨적 비판을 줄일 수 있다. 예를 들어 코드 리뷰라면 "보안 취약점, 성능 병목, 가독성 문제를 각각 하나씩 반드시 찾아라"는 식이다.
 
-**Self-Consistency에서**: N을 너무 작게(5 미만) 설정하면 다수결의 통계적 신뢰성이 떨어진다. 10~20이 실용적 범위다. 또한 온도(temperature)가 너무 낮으면 샘플 간 다양성이 줄어 자동으로 같은 답만 생성되어 다수결 효과가 사라진다. 일반적으로 0.5~0.8이 적절하다.
+**Self-Consistency에서**: 논문은 5개나 10개의 경로로 시작하라고 권한다. 대부분의 경우 성능 향상이 빠르게 포화되기 때문이다. 온도(temperature)가 너무 낮으면 샘플이 비슷해져 다수결 효과가 줄어든다. 논문은 모델에 따라 0.5와 0.7을 사용했다. 다만 Claude 4.7 이후 모델은 기본값이 아닌 `temperature`를 오류로 거부한다. 이런 모델에서는 매개변수를 빼고 기본 샘플링에서 답이 실제로 달라지는지 측정한다.
 
 다음 챕터에서는 이 두 패턴보다 훨씬 체계적인 탐색 공간 구조를 사용하는 Tree of Thoughts와 Graph of Thoughts를 살펴본다. 더 넓은 가능성 공간을 탐색하되, 비용이 폭발하지 않도록 제어하는 방법을 다룬다.

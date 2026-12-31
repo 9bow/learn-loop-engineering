@@ -103,14 +103,14 @@ def tree_of_thoughts_bfs(
 
             for thought in thoughts:
                 child = ThoughtNode(
-                    state=thought,
+                    state=f"{node.state}\n{thought}",
                     depth=depth + 1,
                     parent=node,
                 )
 
                 # State Evaluator: 각 상태 점수 평가
                 eval_prompt = (
-                    f"문제: {problem}\n상태: {thought}\n"
+                    f"문제: {problem}\n상태: {child.state}\n"
                     "이 상태가 문제 해결에 얼마나 도움이 되는가? "
                     "0~1 사이 점수만 출력하라."
                 )

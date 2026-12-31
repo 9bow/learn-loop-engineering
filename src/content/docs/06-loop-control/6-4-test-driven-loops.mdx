@@ -13,7 +13,7 @@ estimated_minutes: 28
 references:
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Yang et al. — SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (arXiv:2405.15793)"
     url: "https://arxiv.org/abs/2405.15793"
     accessed: "2026-10-05"
@@ -80,6 +80,7 @@ def run_test_driven_loop(features: list[Feature], max_iters: int = 50):
     테스트가 종료 조건이고, 모델의 선언은 부차적.
     """
     messages = build_initial_context(features)
+    failure_history = []
 
     for i in range(max_iters):
         # 아직 실패 중인 기능 목록 파악
@@ -112,8 +113,10 @@ def run_test_driven_loop(features: list[Feature], max_iters: int = 50):
         if not pending:
             return {"status": "success", "iterations": i + 1}
 
-        # 진전 없음 감지: 3회 연속 동일 실패 패턴
-        if no_progress(features, window=3):
+        # 진전 없음 감지: 3회 연속으로 같은 기능이 실패
+        failure_history.append({f.name for f in pending})
+        recent = failure_history[-3:]
+        if len(recent) == 3 and recent[0] == recent[1] == recent[2]:
             return {"status": "stuck", "pending": pending}
 
     return {"status": "max_iters_exceeded", "pending": [f for f in features if not f.passed]}
@@ -131,11 +134,11 @@ def format_feature_status(features: list[Feature]) -> str:
 
 실제 코딩 에이전트들이 이 패턴을 어떻게 구현하는지 살펴보면 설계 원칙이 구체화된다.
 
-**SWE-agent** (Yang et al., NeurIPS 2024)는 실제 GitHub 이슈를 해결하는 에이전트다. 에이전트는 레포지터리 파일 탐색, 코드 편집, 테스트 실행을 반복한다. 평가 기준 자체가 "패치를 적용했을 때 SWE-bench 테스트 스위트를 통과하는가"이므로, 테스트 통과가 곧 작업 완료의 정의다.
+**SWE-agent** (Yang et al., NeurIPS 2024)는 실제 GitHub 이슈를 해결하는 에이전트다. 에이전트는 레포지터리 파일 탐색, 코드 편집, 테스트 실행을 반복한다. SWE-bench는 제출한 패치를 적용한 뒤 테스트 스위트로 채점한다. 이 채점용 테스트는 에이전트에게 보이지 않는다. 그래서 에이전트는 직접 만든 재현 스크립트와 저장소의 기존 테스트를 근거로 삼아 제출 시점을 정한다. 루프 안의 테스트 통과와 최종 채점 통과는 서로 다른 신호다.
 
 **Codex 루프** (OpenAI)는 모델 응답과 도구 실행을 반복하며 관찰 결과를 대화에 누적한다. 테스트는 완료 판단의 증거를 제공한다. 현재 문서는 고정된 4단계 런타임을 요구하거나 현재 모델 전체의 학습 규칙을 공개하지 않는다.
 
-Anthropic의 장기 실행 에이전트 가이드도 같은 원칙을 권장한다. 이른 성공 종료(premature success)를 방지하기 위해, 에이전트가 "완료됐다"고 선언해도 하네스가 독립적으로 완료 여부를 검증해야 한다.
+Anthropic의 장기 실행 에이전트 글은 에이전트가 제대로 테스트하지 않고 기능을 완료로 표시하는 문제를 보고했다. 해법으로 모든 기능을 처음에 실패로 표시한 JSON 목록을 두고, 에이전트가 브라우저 자동화 도구로 사용자처럼 전체 흐름을 테스트하게 했다. 위 예제는 한 걸음 더 나아가 하네스가 테스트를 직접 실행해 상태를 정한다.
 
 ## 테스트 없는 기능을 다룰 때
 

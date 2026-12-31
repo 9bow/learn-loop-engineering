@@ -15,8 +15,8 @@ references:
     url: "https://docs.langchain.com/oss/python/langgraph/persistence"
     accessed: "2026-12-26"
   - title: "LangGraph Documentation"
-    url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-10-05"
+    url: "https://docs.langchain.com/oss/python/langgraph/overview"
+    accessed: "2026-12-31"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
     accessed: "2026-10-05"
@@ -36,7 +36,7 @@ references:
 
 ## The Cost of Interruption
 
-A long-running agentic loop can be cut short at any time — network errors, container restarts, rate-limit exhaustion, human interruptions. Without checkpointing, the only option after an interruption is one: **start over from the beginning**. Tens of minutes and hundreds of iterations disappear. Cost and time double. Worse, partially completed external state — modified files, API calls already made, database writes half-done — can cause collisions on restart.
+A long-running agentic loop can be cut short at any time — network errors, container restarts, rate-limit exhaustion, human interruptions. Without checkpointing, the only option after an interruption is one: **start over from the beginning**. Tens of minutes and hundreds of iterations disappear. You pay again for the same work. Worse, partially completed external state — modified files, API calls already made, database writes half-done — can cause collisions on restart.
 
 A checkpoint records state at a recovery boundary. Execution can resume from the last saved checkpoint. Some work between that checkpoint and the failure may run again.
 

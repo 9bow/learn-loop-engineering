@@ -16,7 +16,7 @@ references:
     accessed: "2026-10-05"
   - title: "Zheng et al. — Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (arXiv:2306.05685)"
     url: "https://arxiv.org/abs/2306.05685"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Writing effective tools for AI agents"
     url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
     accessed: "2026-10-05"
@@ -97,7 +97,7 @@ def evaluator_optimizer(
     rubric: str,
     pass_threshold: float = 0.85,
     max_iterations: int = 4,
-) -> str:
+) -> tuple[str, bool]:
     """
     Generator가 출력을 생성하고, Evaluator가 채점 및 피드백 제공.
     통과 기준 충족까지 반복.
@@ -113,7 +113,7 @@ def evaluator_optimizer(
                 f"시도 {i+1} 피드백: {f}" for i, f in enumerate(feedback_history)
             )
             gen_context = (
-                f"{task}\n\n이전 시도들의 피드백:\n{previous_feedback}\n\n"
+                f"{task}\n\n이전 출력:\n{output}\n\n이전 시도들의 피드백:\n{previous_feedback}\n\n"
                 "위 피드백을 반영해 개선된 결과를 생성하라."
             )
 
@@ -133,24 +133,23 @@ def evaluator_optimizer(
         )
         eval_result = evaluator_model.generate(
             [{"role": "user", "content": eval_prompt}],
-            temperature=0.0,  # 평가는 결정론적으로
         )
         evaluation = parse_evaluation(eval_result.text)
 
         # ③ 통과 판정
         if evaluation.score >= pass_threshold:
-            break
+            return output, True
 
         feedback_history.append(evaluation.feedback)
 
-    return output
+    return output, False  # 한도 도달: 기준 미달임을 호출자에게 알림
 ```
 
 ## Goodhart's Law와 Evaluator Drift
 
-Evaluator-Optimizer의 가장 위험한 실패 모드는 **Goodhart's Law** 현상이다. "측정값이 목표가 되면, 좋은 측정값이 아니게 된다." Generator가 Evaluator의 평가 기준을 최적화하도록 반복 학습되면, Evaluator 점수는 높아지지만 **실제 품질은 높아지지 않거나 오히려 낮아지는** 현상이 발생한다.
+Evaluator-Optimizer의 가장 위험한 실패 모드는 **Goodhart's Law** 현상이다. "측정값이 목표가 되면, 좋은 측정값이 아니게 된다." Generator의 출력을 Evaluator의 점수에 맞춰 반복해서 고치면, Evaluator 점수는 높아지지만 **실제 품질은 높아지지 않거나 오히려 낮아지는** 현상이 발생한다.
 
-구체적으로는 **Evaluator Drift** 형태로 나타난다. Generator가 Evaluator를 "속이는" 패턴을 학습하는 것이다. 예를 들어 Evaluator가 "길이"를 품질 지표로 사용하면, Generator는 내용 없이 장황하게 생성하는 법을 익힌다.
+이 과정에서는 이 현상을 **Evaluator Drift**라고 부른다. 모델 가중치는 바뀌지 않지만, 피드백이 쌓이면서 출력이 루브릭의 허점에 맞춰진다. 예를 들어 Evaluator가 긴 답에 높은 점수를 주면, 수정할수록 내용 없이 길기만 한 답이 나온다.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -168,7 +167,7 @@ Evaluator-Optimizer의 가장 위험한 실패 모드는 **Goodhart's Law** 현�
 
 ## LLM-as-Judge와의 연결
 
-Evaluator-Optimizer의 Evaluator는 **LLM-as-Judge** 패턴의 워크플로 적용이다. Zheng et al.(NeurIPS 2023)의 연구에 따르면 GPT-4를 심판으로 사용할 때 인간 선호와 **80% 이상 일치**한다고 보고했으며, 이는 인간 간 일치율과 비슷한 수준이다. 단, LLM 심판도 위치 편향(첫 번째 답변 선호), 장황함 편향(긴 답변 선호), 자기 강화 편향(자신이 생성한 스타일 선호)을 가진다. 이 편향들을 완화하기 위해 위치 스왑(두 답변 순서를 바꿔 두 번 평가), CoT 평가(점수 전 이유 먼저 작성), 레퍼런스 기반 평가 등이 사용된다.
+Evaluator-Optimizer의 Evaluator는 **LLM-as-Judge** 패턴의 워크플로 적용이다. Zheng et al.(NeurIPS 2023)의 연구에 따르면 GPT-4를 심판으로 사용할 때 인간 선호와 **80% 이상 일치**한다고 보고했으며, 이는 인간 간 일치율과 비슷한 수준이다. 단, LLM 심판도 위치 편향(첫 번째 답변 선호), 장황함 편향(긴 답변 선호), 자기 강화 편향(자신이 생성한 답변 선호)을 보일 수 있다. 다만 논문은 데이터가 부족해 자기 강화 편향이 실제로 있는지는 결론 내리지 못했다. 이 편향들을 완화하기 위해 위치 스왑(두 답변 순서를 바꿔 두 번 평가), CoT 평가(점수 전 이유 먼저 작성), 레퍼런스 기반 평가 등이 사용된다.
 
 ## Evaluator-Optimizer가 가장 빛나는 조건
 

@@ -103,14 +103,14 @@ def tree_of_thoughts_bfs(
 
             for thought in thoughts:
                 child = ThoughtNode(
-                    state=thought,
+                    state=f"{node.state}\n{thought}",
                     depth=depth + 1,
                     parent=node,
                 )
 
                 # State Evaluator: score the new state
                 eval_prompt = (
-                    f"Problem: {problem}\nState: {thought}\n"
+                    f"Problem: {problem}\nState: {child.state}\n"
                     "How promising is this state for solving the problem? "
                     "Output only a score between 0 and 1."
                 )

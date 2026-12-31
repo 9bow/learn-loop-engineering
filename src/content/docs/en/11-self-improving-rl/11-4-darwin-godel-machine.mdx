@@ -56,7 +56,7 @@ Archive admission does not require every variant to beat its parent. Lower-scori
 
 ## What Gets Modified: Levels of the Scaffold
 
-In DGM, what the agent modifies is the **scaffold code it uses to solve problems**. This spans several layers.
+In DGM, what the agent modifies is the **scaffold code it uses to solve problems**. The table gives examples of the layers that an agent can change. It is not a list of results from the paper.
 
 | Modification Layer | Examples |
 |---|---|
@@ -66,7 +66,7 @@ In DGM, what the agent modifies is the **scaffold code it uses to solve problems
 | Task decomposition | How to break large tasks into subtasks |
 | Verification strategy | Which tests to run first after a code change |
 
-The agent experiments with these layers, validates through the benchmark, and accumulates beneficial mutations. Over tens to hundreds of generations, a scaffold specialized for a particular benchmark evolves automatically.
+The experiments in the paper ran for 80 iterations and created one new agent in each iteration. The paper reports changes such as better editing tools, management of long context windows, and peer-review mechanisms. It estimates the cost of one SWE-bench run at about USD 22,000.
 
 ## Comparison with AlphaEvolve
 

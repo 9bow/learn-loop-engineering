@@ -17,9 +17,9 @@ references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
-  - title: "DSPy: GEPA in depth (3.4.1 documentation)"
-    url: "https://dspy.ai/3.4.1/diving-deeper/gepa-in-depth/"
-    accessed: "2026-10-23"
+  - title: "DSPy: GEPA in depth (3.5.1 documentation)"
+    url: "https://dspy.ai/3.5.1/diving-deeper/gepa-in-depth/"
+    accessed: "2026-12-31"
   - title: "DSPy — GEPA implementation"
     url: "https://github.com/stanfordnlp/dspy/blob/main/dspy/teleprompt/gepa/gepa.py"
     accessed: "2026-12-26"
@@ -52,7 +52,6 @@ class QuestionAnswering(dspy.Signature):
 class MathSolver(dspy.Signature):
     """Solve a math problem step by step and give the final answer."""
     problem: str = dspy.InputField()
-    reasoning: str = dspy.OutputField(desc="Step-by-step solution")
     answer: float = dspy.OutputField()
 ```
 
@@ -68,17 +67,18 @@ This is conceptual pseudocode for illustration; the actual API may differ.
 # Simple prediction
 predict = dspy.Predict(QuestionAnswering)
 
-# With chain-of-thought reasoning
+# With chain-of-thought reasoning (adds a reasoning output field)
 cot = dspy.ChainOfThought(MathSolver)
 
 # Composing multiple modules into a pipeline
 class RAGPipeline(dspy.Module):
-    def __init__(self):
-        self.retrieve = dspy.Retrieve(k=3)
+    def __init__(self, search):
+        super().__init__()
+        self.search = search  # function: question -> list of passage strings
         self.answer = dspy.ChainOfThought(QuestionAnswering)
 
     def forward(self, question):
-        context = self.retrieve(question).passages
+        context = self.search(question)
         return self.answer(context="\n".join(context), question=question)
 ```
 
@@ -115,10 +115,10 @@ The compiler accepts training examples (input-output pairs) and a metric (a func
 This is conceptual pseudocode for illustration; the actual API may differ.
 
 ```python
-# Example compilation
+# Example compilation (MIPROv2 needs the optuna package)
 teleprompter = dspy.MIPROv2(metric=exact_match, auto="medium")
 optimized_pipeline = teleprompter.compile(
-    RAGPipeline(),
+    RAGPipeline(search),
     trainset=train_examples,
 )
 # optimized_pipeline now contains the best instructions

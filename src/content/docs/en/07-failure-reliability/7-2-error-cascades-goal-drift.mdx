@@ -171,7 +171,7 @@ Are the recent actions progressing toward the original goal?
 Answer only 'aligned' or 'drifted', and add one sentence of explanation.
 """
     result = model.generate(prompt)
-    return "drifted" not in result.lower()
+    return result.strip().lower().startswith("aligned")
 
 for iteration in range(MAX_ITER):
     ...

@@ -65,18 +65,19 @@ When the model decides that the task is done, it returns `stop_reason == "end_tu
 ```python
 # Pseudocode for conceptual illustration; actual API may differ.
 
-while True:
-    response = model.generate(messages, tools=tools)
-    messages.append(assistant(response))
+def run_until_end_turn(messages: list, tools: list) -> dict:
+    while True:
+        response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
 
-    # Semantic completion: model declares "done"
-    if response.stop_reason == "end_turn":
-        return {"status": "success", "result": response.content}
+        # Semantic completion: model declares "done"
+        if response.stop_reason == "end_turn":
+            return {"status": "success", "result": response.content}
 
-    # Work remains: execute tools and continue
-    for call in response.tool_calls:
-        result = run_tool(call)
-        messages.append(tool_result(result))
+        # Work remains: execute tools and continue
+        for call in response.tool_calls:
+            result = run_tool(call)
+            messages.append(tool_result(result))
 ```
 
 Trusting only this path is dangerous. A model can declare completion even when the task has not actually been finished. **Premature success** is a failure mode that Anthropic's long-running agent guide explicitly calls out. Semantic completion should be **re-verified by an external verifier** (see Chapters 6-2, 6-3, 6-4).
@@ -90,19 +91,21 @@ This is the **hard safety net** — a guarantee that the loop stops regardless o
 
 MAX_ITERATIONS = 30
 
-for iteration in range(MAX_ITERATIONS):
-    response = model.generate(messages, tools=tools)
-    messages.append(assistant(response))
 
-    if response.stop_reason == "end_turn":
-        return {"status": "success", "result": response.content}
+def run_with_iteration_limit(messages: list, tools: list) -> dict:
+    for iteration in range(MAX_ITERATIONS):
+        response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
 
-    for call in response.tool_calls:
-        result = run_tool(call)
-        messages.append(tool_result(result))
+        if response.stop_reason == "end_turn":
+            return {"status": "success", "result": response.content}
 
-# Maximum iterations reached
-return {"status": "max_iterations_exceeded", "partial": get_current_state()}
+        for call in response.tool_calls:
+            result = run_tool(call)
+            messages.append(tool_result(result))
+
+    # Maximum iterations reached
+    return {"status": "max_iterations_exceeded", "partial": get_current_state()}
 ```
 
 The right value for max_iterations depends on task complexity. A simple QA task may need only five; a complex coding agent may need 50–100. Setting it too low interrupts legitimate work; setting it too high defeats the safety net's purpose.
@@ -153,21 +156,24 @@ def detect_no_progress(history: list, window: int = 3) -> bool:
 
 
 # Usage inside the loop
-history = []
+def run_with_progress_check(messages: list, tools: list) -> dict:
+    history = []
 
-for iteration in range(MAX_ITERATIONS):
-    response = model.generate(messages, tools=tools)
-    messages.append(assistant(response))
+    for iteration in range(MAX_ITERATIONS):
+        response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
 
-    if response.stop_reason == "end_turn":
-        return {"status": "success", "result": response.content}
+        if response.stop_reason == "end_turn":
+            return {"status": "success", "result": response.content}
 
-    results = [run_tool(call) for call in response.tool_calls]
-    messages.extend(tool_result(r) for r in results)
+        results = [run_tool(call) for call in response.tool_calls]
+        messages.extend(tool_result(r) for r in results)
 
-    history.append(step_signature(response.tool_calls, results))
-    if detect_no_progress(history, window=3):
-        return {"status": "no_progress", "last_state": get_current_state()}
+        history.append(step_signature(response.tool_calls, results))
+        if detect_no_progress(history, window=3):
+            return {"status": "no_progress", "last_state": get_current_state()}
+
+    return {"status": "max_iterations_exceeded", "partial": get_current_state()}
 ```
 
 A polling tool can return the same result while everything is normal, so give it a separate time limit.

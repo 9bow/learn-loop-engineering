@@ -26,7 +26,7 @@ references:
 
 An agentic loop is intuitively clear: observe, think, act, observe again. But to *improve* that loop — to ask which actions were good, which prompts produced better results — we need a more precise language. Reinforcement learning (RL) has spent decades developing exactly that language: the **Markov Decision Process (MDP)**.
 
-An MDP is defined by a five-element tuple `(S, A, T, R, γ)`. Mapped onto an agentic loop, the correspondence looks like this:
+An MDP is defined by a five-element tuple `(S, A, T, R, γ)`. Mapped onto an agentic loop, the correspondence looks like this. The table adds two rows: `O` belongs to the partially observable extension described below, and `π` is not part of the tuple but the rule that the agent uses to choose actions.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
@@ -40,7 +40,7 @@ An MDP is defined by a five-element tuple `(S, A, T, R, γ)`. Mapped onto an age
 │ T  Transition fn │ Tool execution result + environment changes  │
 │ R  Reward fn     │ Test pass/fail, LLM-judge score, user OK     │
 │ π  Policy        │ LLM + system prompt + temperature/sampling   │
-│ γ  Discount rate │ How much present weighting future rewards    │
+│ γ  Discount rate │ Present weight given to future rewards       │
 └──────────────────┴──────────────────────────────────────────────┘
 ```
 
@@ -103,4 +103,4 @@ This formalization is not a philosophical exercise — it is a practical design 
 | Policy | Do the system prompt, tool descriptions, and examples guide the desired behavior well enough? |
 | Horizon | Has a sufficient iteration limit been set for the task to complete? |
 
-The next chapter examines **DSPy**, arguably the most practical implementation of the MDP view. DSPy lets a compiler automatically optimize the prompt — the part of the policy we write by hand — so that the burden of manual policy design is sharply reduced.
+The next chapter examines **DSPy**, a framework that optimizes prompts from data. DSPy does not implement an MDP, but the same view helps explain it. DSPy lets a compiler automatically optimize the prompt — the part of the policy we write by hand — so that the burden of manual policy design is sharply reduced.

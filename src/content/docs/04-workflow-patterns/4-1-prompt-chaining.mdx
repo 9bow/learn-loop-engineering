@@ -46,7 +46,7 @@ Prompt Chaining은 이 문제를 단계 분해로 해결한다. **각 LLM 호출
 │  └────┬─────┘                                                    │
 │       │   출력: 5개 요점                                          │
 │       ▼                                                          │
-│  ┌──────────┐ ← Gate: 요점이 정확히 5개인가? (실패 시 재시도)      │
+│  ┌──────────┐ ← Gate: 요점이 정확히 5개인가? (실패 시 중단)        │
 │  │ LLM 호출 3│  "소셜 미디어용 280자 게시글로 변환하라"             │
 │  │ (변환)   │                                                    │
 │  └────┬─────┘                                                    │
@@ -101,8 +101,8 @@ def is_korean(text: str) -> bool:
     return any("가" <= c <= "힣" for c in text)
 
 def has_five_bullets(text: str) -> bool:
-    """불릿 포인트 5개 이상 포함 여부."""
-    return text.count("•") >= 5 or text.count("-") >= 5
+    """'• '로 시작하는 줄이 정확히 5개인지 확인."""
+    return sum(line.lstrip().startswith("• ") for line in text.splitlines()) == 5
 
 pipeline = [
     Step(
@@ -115,7 +115,7 @@ pipeline = [
         name="요약",
         prompt_template="다음 텍스트에서 핵심 요점 5개를 '• ' 불릿으로 추출하라:\n\n{input}",
         gate=has_five_bullets,
-        gate_error_msg="요점이 5개 미만입니다.",
+        gate_error_msg="요점이 정확히 5개가 아닙니다.",
     ),
     Step(
         name="게시글 변환",
@@ -147,7 +147,7 @@ Prompt Chaining의 가장 중요한 약점은 **에러 전파(error propagation)
 | 각 단계가 명확히 분리되고 순서가 고정됨 | 매우 적합 |
 | 중간 결과를 인간이 검토해야 함 | 매우 적합 |
 | 단계 수가 적음 (3~7개) | 적합 |
-| 각 단계의 품질을 자동으로 검증 가능 | 필수 조건 |
+| 각 단계의 품질을 자동으로 검증 가능 | 권장 (Gate를 둘 수 있음) |
 | 단계 순서가 태스크에 따라 달라짐 | 비적합 → Routing 고려 |
 | 단계들이 서로 의존적이지 않음 | 비적합 → Parallelization 고려 |
 

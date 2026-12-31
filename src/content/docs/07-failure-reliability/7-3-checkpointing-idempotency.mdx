@@ -15,8 +15,8 @@ references:
     url: "https://docs.langchain.com/oss/python/langgraph/persistence"
     accessed: "2026-12-26"
   - title: "LangGraph 공식 문서"
-    url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-10-05"
+    url: "https://docs.langchain.com/oss/python/langgraph/overview"
+    accessed: "2026-12-31"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
     accessed: "2026-10-05"
@@ -36,7 +36,7 @@ references:
 
 ## 루프가 중단될 때 발생하는 비용
 
-장기 실행 에이전트 루프는 네트워크 오류, 컨테이너 재시작, 요금 한도 초과, 인간 개입 등 예측 불가한 이유로 언제든 중단될 수 있다. 체크포인팅(checkpointing) 없이 중단되면 선택지는 하나뿐이다. **처음부터 다시 시작.** 수십 분, 수백 이터레이션의 작업이 사라진다. 비용과 시간이 두 배가 된다. 더 나쁘게는, 절반만 완료된 외부 상태(파일 수정, API 호출, 데이터베이스 변경)가 남아서 재시작 시 충돌을 일으킬 수 있다.
+장기 실행 에이전트 루프는 네트워크 오류, 컨테이너 재시작, 요금 한도 초과, 인간 개입 등 예측 불가한 이유로 언제든 중단될 수 있다. 체크포인팅(checkpointing) 없이 중단되면 선택지는 하나뿐이다. **처음부터 다시 시작.** 수십 분, 수백 이터레이션의 작업이 사라진다. 같은 작업에 비용과 시간을 다시 쓴다. 더 나쁘게는, 절반만 완료된 외부 상태(파일 수정, API 호출, 데이터베이스 변경)가 남아서 재시작 시 충돌을 일으킬 수 있다.
 
 체크포인팅은 작업 상태를 저장해 **마지막으로 성공한 체크포인트에서 재개**할 수 있게 한다. 그 뒤부터 장애가 발생할 때까지 했던 일부 작업은 다시 실행될 수 있다.
 

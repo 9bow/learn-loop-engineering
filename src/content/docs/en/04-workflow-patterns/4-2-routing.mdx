@@ -16,7 +16,7 @@ references:
     accessed: "2026-10-05"
   - title: "RouteLLM — Learning to Route in LLMs (LMSYS)"
     url: "https://lmsys.org/blog/2024-07-01-routellm/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
 ---
 
 ## No Single Pipeline Can Do Everything Well
@@ -53,7 +53,7 @@ Routing solves this through **separation and specialization**. A classifier firs
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-The classifier does not have to be an LLM. For simple cases, keyword matching or rule-based classifiers are sufficient. For complex or ambiguous inputs, a lightweight LLM (such as Haiku) provides more accurate classification. The key requirement is that the classifier be **fast and cheap** — using a frontier model as the router eliminates the cost benefit of routing entirely.
+The classifier does not have to be an LLM. For simple cases, keyword matching or rule-based classifiers are sufficient. For complex or ambiguous inputs, a lightweight LLM (such as Haiku) provides more accurate classification. The key requirement is that the classifier be **fast and cheap** — every request pays for the classifier, so an expensive router reduces or cancels the savings from routing.
 
 ## Python Implementation
 
@@ -85,7 +85,6 @@ def route_request(model, user_input: str, confidence_threshold: float = 0.8) -> 
     )
     classify_result = model.generate(
         [{"role": "user", "content": classify_prompt}],
-        temperature=0.0,  # classification should be deterministic
     )
     parsed = parse_json(classify_result.text)
     category = parsed.get("category", "general")
@@ -99,6 +98,8 @@ def route_request(model, user_input: str, confidence_threshold: float = 0.8) -> 
     pipeline_fn = PIPELINES.get(category, PIPELINES["general"])
     return pipeline_fn(user_input)
 ```
+
+The `confidence` that a model reports about itself is not a measured probability. Use labeled requests to measure accuracy for each score range, then set the threshold from that data.
 
 ## Misclassification: The Core Failure Mode
 
@@ -136,6 +137,6 @@ In practice, a **confidence-based hybrid** is common: apply hard routing when co
 
 ## RouteLLM: Routing as Model Selection
 
-The routing idea applies not only to pipeline branching but also to **model selection**. RouteLLM (LMSYS, 2024) judges query complexity and routes simple queries to cheaper models and complex ones to frontier models. This approach reportedly retains 95% of GPT-4-level performance while substantially reducing cost. The same principle is explored in more depth in chapter 9-6-model-routing.
+The routing idea applies not only to pipeline branching but also to **model selection**. RouteLLM (LMSYS, 2024) judges query complexity and routes simple queries to cheaper models and complex ones to frontier models. The authors reached 95% of GPT-4 performance and report cost reductions of over 85% on MT Bench, 45% on MMLU, and 35% on GSM8K compared with using only GPT-4. The savings depend heavily on the task. The same principle is explored in more depth in chapter 9-6-model-routing.
 
 The next chapter covers Parallelization — rather than branching to a single destination, it runs **multiple tasks simultaneously**.

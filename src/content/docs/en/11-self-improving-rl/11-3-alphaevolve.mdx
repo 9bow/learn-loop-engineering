@@ -20,13 +20,16 @@ references:
   - title: "Google DeepMind: AlphaEvolve impact (May 7, 2026)"
     url: "https://deepmind.google/blog/alphaevolve-impact/"
     accessed: "2026-12-26"
+  - title: "AlphaEvolve white paper (arXiv:2506.13131)"
+    url: "https://arxiv.org/abs/2506.13131"
+    accessed: "2026-12-31"
 ---
 
 ## Running Evolution as a Loop
 
 Most of the agentic loops we have examined follow a single-agent structure: one agent tries, observes, revises, and repeats. AlphaEvolve asks a different question. **What if we maintain many candidate solutions simultaneously and cross-pollinate or mutate the best ones?**
 
-DeepMind introduced AlphaEvolve in 2025. It uses a Gemini model as a **mutation operator**. The researchers tested more than 50 open mathematical problems. They reported matching the best known solution in roughly 75% of those cases and improving it in 20%. Both percentages refer to that set of problems.
+DeepMind introduced AlphaEvolve in 2025. It uses two models together as the **mutation operator**: the fast Gemini 2.0 Flash and the stronger Gemini 2.0 Pro. The researchers tested more than 50 open mathematical problems. They reported matching the best known solution in roughly 75% of those cases and improving it in 20%. Both percentages refer to that set of problems.
 
 Other applications use different measures. A scheduling change in Borg recovered an average of 0.7% of Google's worldwide compute resources. A Gemini matrix kernel ran 23% faster, reducing total training time by 1%. A separate TPU design change involved checking that a revised matrix multiplication circuit preserved its function.
 
@@ -72,6 +75,8 @@ AlphaEvolve's loop amplifies the classic three-phase evolutionary algorithm — 
                     loop repeats
 ```
 
+The diagram is simplified. The program database in the paper does not select by score alone. It takes ideas from MAP-Elites and island-based population models so that it can reuse good solutions and also keep the population diverse.
+
 In this structure, the **LLM's role is exploration**. Instead of random bit-flips, the LLM reads and understands the existing solutions before generating meaningful variants: "improve cache locality in this sort", "blend two matrix factorization techniques." Natural-language-level mutations become possible.
 
 ## How LLM-Based Mutation Differs from Classical Evolutionary Algorithms
@@ -115,7 +120,7 @@ Unlike single-agent sequential attempts, an evolutionary loop conducts **paralle
 
 AlphaEvolve is powerful but not universally applicable.
 
-First, **evaluation cost is high**. Assessing hundreds to thousands of candidates requires real benchmark infrastructure. When evaluation demands hardware — as with TPU kernels — the infrastructure cost is substantial.
+First, **evaluation cost is high**. The paper states that AlphaEvolve needs thousands of LLM samples. Assessing that many candidates requires real benchmark infrastructure. When evaluation demands hardware — as with TPU kernels — the infrastructure cost is substantial.
 
 Second, there is a **memory cost for maintaining the population**. Each candidate solution carries its full code, so large populations consume considerable storage and management overhead.
 

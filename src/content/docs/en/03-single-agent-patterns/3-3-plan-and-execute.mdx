@@ -13,13 +13,13 @@ estimated_minutes: 28
 references:
   - title: "Wang et al. — Plan-and-Solve Prompting (arXiv:2305.04091)"
     url: "https://arxiv.org/abs/2305.04091"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
-  - title: "LangGraph — Plan-and-Execute"
-    url: "https://langchain-ai.github.io/langgraph/"
-    accessed: "2026-10-05"
+  - title: "LangGraph — Workflows and agents"
+    url: "https://docs.langchain.com/oss/python/langgraph/workflows-agents"
+    accessed: "2026-12-31"
 ---
 
 ## Why Plan Before Acting?
@@ -32,7 +32,7 @@ Plan-and-Execute solves this through role separation. A **Planner** receives the
 
 Two related concepts must be kept distinct.
 
-**Plan-and-Solve prompting** (Wang et al., ACL 2023, arXiv:2305.04091) is a single-call technique. A system prompt tells the model to "first devise a plan, then follow the plan to solve the problem" — all within one model response, without any tool calls. It is primarily a prompt-engineering technique for improving reasoning quality.
+**Plan-and-Solve prompting** (Wang et al., ACL 2023, arXiv:2305.04091) is a single-call technique. The prompt tells the model to "first devise a plan, then follow the plan to solve the problem" — all within one model response, without any tool calls. It is primarily a prompt-engineering technique for improving reasoning quality.
 
 **Agentic Plan-and-Execute** extends this into a multi-step loop. The Planner outputs a structured plan, the Executor performs each step with real tool calls, and a Replanner updates the plan when reality diverges from it.
 
@@ -99,22 +99,23 @@ def plan_and_execute(model, tools: dict, task: str, max_replan: int = 2) -> str:
     i = 0
     while i < len(steps):
         step = steps[i]
+        failed = False
         # 2. Executor: perform the current step
         fn = tools.get(step.tool)
         if fn is None:
-            step_result = f"ERROR: tool '{step.tool}' not found"
+            failed, step_result = True, f"tool '{step.tool}' not found"
         else:
             try:
                 step_result = fn(**step.arguments)
             except Exception as e:
-                step_result = f"ERROR: {e}"
+                failed, step_result = True, str(e)
 
         step.result = step_result
-        step.completed = "ERROR" not in str(step_result)
+        step.completed = not failed
         results.append(step)
 
         # 3. Detect plan-reality mismatch and trigger Replanning
-        if "ERROR" in str(step_result) and replan_count < max_replan:
+        if failed and replan_count < max_replan:
             replan_prompt = (
                 f"Original task: {task}\n"
                 f"Completed steps: {[s.description for s in results if s.completed]}\n"
@@ -146,7 +147,7 @@ The most typical failure mode of Plan-and-Execute is the **stale plan**. A plan 
 
 For example, suppose the task is "compare the latest prices of competitors A and B," and the plan is: "Step 1 — search A's price; Step 2 — search B's price; Step 3 — produce a comparison table." If Step 1 reveals that company A has shut down, Steps 2 and 3 become meaningless. Without Replanning, execution continues and produces a pointless comparison table.
 
-Two approaches address this:
+Three strategies differ in how often they revise the plan. The rigid plan does not solve the problem and is listed for comparison:
 
 | Strategy | Description | Cost |
 |----------|-------------|------|
@@ -156,7 +157,7 @@ Two approaches address this:
 
 ## Choosing Between Plan-and-Execute and ReAct
 
-The two patterns are not mutually exclusive. Frameworks like LangGraph encourage a layered structure: "the Planner produces a plan, and each step internally runs a ReAct loop."
+The two patterns are not mutually exclusive. You can combine them in layers, where the Planner produces a plan and each step runs a ReAct loop. Frameworks such as LangGraph can express this graph.
 
 ```text
 ┌───────────────────────────────────────────────┐

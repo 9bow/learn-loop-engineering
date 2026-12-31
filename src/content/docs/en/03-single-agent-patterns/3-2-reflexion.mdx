@@ -13,7 +13,7 @@ estimated_minutes: 30
 references:
   - title: "Shinn et al. — Reflexion: Language Agents with Verbal Reinforcement Learning (arXiv:2303.11366)"
     url: "https://arxiv.org/abs/2303.11366"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Yao et al. — ReAct: Synergizing Reasoning and Acting in Language Models (arXiv:2210.03629)"
     url: "https://arxiv.org/abs/2210.03629"
     accessed: "2026-10-05"
@@ -24,7 +24,7 @@ references:
 
 ## The Gap in ReAct: Failures Go Unlearned
 
-In the previous chapter, we identified "no automatic recovery from cascading errors" as one of ReAct's two core weaknesses. When the model takes a wrong action inside a loop, it is hard to course-correct. The deeper problem is that **the experience of a failed attempt is completely lost once the loop terminates.** The context window closes and nothing is carried forward.
+In the previous chapter, we identified cascading errors as one of ReAct's two core weaknesses. When the model takes a wrong action inside a loop, it is hard to course-correct. The deeper problem is that **the experience of a failed attempt is completely lost once the loop terminates.** The context window closes and nothing is carried forward.
 
 Humans learn differently. When you lose a chess game, you review which moves went wrong and bring those insights into the next game. Reflexion (Shinn et al., NeurIPS 2023) transplants this intuition into LLM agents. **Without updating any model weights**, it distills "what went wrong in the last attempt" into plain language and injects that summary into the next attempt's context. This approach is called **verbal reinforcement learning**.
 
@@ -58,7 +58,7 @@ Reflexion nests two loops inside each other.
 
 The **inner loop** is the ReAct loop from the previous chapter, unchanged. The difference emerges in the **outer loop**. When the inner loop terminates (success or failure), an Evaluator scores the outcome, and a Reflector writes — in natural language — "what went wrong and what to try differently next time." This reflection is appended to **episodic memory**.
 
-When the next Trial begins, the model receives not only the original task but also **all reflections accumulated so far** as part of its context. This is how the agent "learns through context without changing its parameters."
+When the next Trial begins, the model receives the original task and the **reflections from earlier trials** as part of its context. The paper usually kept only one to three stored experiences to fit the context limit. This is how the agent "learns through context without changing its parameters."
 
 ## Python Implementation
 
@@ -125,9 +125,9 @@ class ReflexionAgent:
 
 ## Performance in Numbers: HumanEval 91%
 
-The Reflexion paper reported **91% pass@1** on the HumanEval coding benchmark — approximately 11 percentage points above the GPT-4 baseline of roughly 80% at the time. "pass@1" measures the fraction of problems solved correctly on a single attempt. However, keep in mind that the Reflexion number is the result after multiple trials, so it is not a direct apples-to-apples comparison.
+The Reflexion paper reported **91% pass@1** on the HumanEval coding benchmark — approximately 11 percentage points above the GPT-4 baseline of roughly 80% at the time. "pass@1" is the pass rate when the system submits one answer per problem. Reflexion does not see the hidden grading tests. It revises its code against unit tests that the model wrote itself, then submits one final answer. The 91% therefore uses more model calls than the GPT-4 baseline, which generates once. On MBPP Python in the same paper, Reflexion scored below the GPT-4 baseline.
 
-Coding tasks are a particularly good fit for Reflexion because unit tests provide a **clear external evaluator**: pass means success, fail means the error message is automatically fed to the Reflector. Domains where success can be verified mechanically are where Reflexion's effects are most pronounced.
+Coding tasks are a particularly good fit for Reflexion because running unit tests gives a **concrete failure signal** that goes to the Reflector. Tests that the model wrote can still be wrong, so incorrect code can pass and correct code can fail.
 
 ## Limitations and Caveats
 
