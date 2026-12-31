@@ -13,16 +13,22 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "OpenAI — Unrolling the Codex agent loop"
     url: "https://openai.com/index/unrolling-the-codex-agent-loop/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
     accessed: "2026-10-05"
   - title: "Anthropic: How Claude Code works"
     url: "https://code.claude.com/docs/en/how-claude-code-works"
     accessed: "2026-10-23"
+  - title: "Claude Docs: Compaction overview"
+    url: "https://platform.claude.com/docs/en/build-with-claude/compaction"
+    accessed: "2026-12-31"
+  - title: "Claude Docs: Context editing"
+    url: "https://platform.claude.com/docs/en/build-with-claude/context-editing"
+    accessed: "2026-12-31"
 ---
 
 ## The Loop Must Keep Running
@@ -75,14 +81,16 @@ def compact_by_summary(messages: list, keep_recent: int = 5) -> list:
     summary_text = summarize(old_messages)
 
     summary_message = {
-        "role": "system",
+        "role": "user",
         "content": f"[Summary of prior conversation]\n{summary_text}"
     }
 
     return [summary_message] + recent_messages
 ```
 
-What should be preserved in the summary? Anthropic recommends: completed actions and their outcomes, key findings, the status of currently in-progress sub-tasks, and important variable values needed for subsequent steps.
+What should be preserved in the summary? Keep completed actions and their outcomes, key findings, the status of sub-tasks in progress, and values that later steps need. Anthropic describes how Claude Code does this: the summary preserves architectural decisions, unresolved bugs, and implementation details, and it discards redundant tool outputs. Work then continues with the compressed context plus the five most recently accessed files.
+
+Tune the compaction prompt on real traces. Anthropic advises maximizing recall first, so that the summary captures every relevant fact, and then improving precision by removing superfluous content.
 
 ### 2. Tool Result Clearing
 
@@ -113,10 +121,12 @@ def reinitialize_context(task: str, state_file: str) -> list:
     # Fresh context: system prompt + compressed state summary
     new_messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": task},
         {
-            "role": "assistant",
-            "content": f"[Resuming — prior progress]\n{saved_state['progress_summary']}"
+            "role": "user",
+            "content": (
+                f"{task}\n\n"
+                f"[Resuming — prior progress]\n{saved_state['progress_summary']}"
+            )
         }
     ]
     return new_messages
@@ -129,6 +139,18 @@ Claude Code clears older tool outputs and summarizes conversation history as con
 For a custom loop, preserve complete tool-call and tool-result pairs. Cutting the last five messages can split a protocol exchange. Group messages into complete turns before choosing a boundary. Keep summaries at the original trust level. A summary of external content must not become a system instruction.
 
 OpenAI describes Codex appending tool results to the conversation and compacting the history as it grows. Do not assume that planning, execution, and evaluation each start with a clean context. Store goals, unfinished work, and source references outside the summary. Re-read current files and external state after resuming.
+
+### Compaction Features in Provider APIs
+
+Before you write compaction code, look at what the provider offers. The documentation as of December 2026 lists these options.
+
+| Feature | What it does | Point to watch |
+|---|---|---|
+| Claude API compaction (beta) | Replaces older turns with a summary block on the server, either on request or at a token threshold | Keep the returned block in place of the messages it summarizes |
+| Claude API context editing | Clears old tool results or thinking blocks by rule when a threshold is reached | It does not summarize, so the loop must be able to fetch a cleared result again |
+| OpenAI `/responses/compact` | Returns a shorter list of items to continue from; Codex calls it automatically above a threshold | The `encrypted_content` of the compaction item is opaque, so you cannot inspect it |
+
+With any of these features, also store the goal and unfinished work outside the conversation.
 
 ## The Trade-off Between Compaction and Information Loss
 

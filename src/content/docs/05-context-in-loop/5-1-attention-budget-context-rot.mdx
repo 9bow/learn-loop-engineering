@@ -13,7 +13,7 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
@@ -23,17 +23,20 @@ references:
   - title: "Dao et al. — FlashAttention"
     url: "https://arxiv.org/abs/2205.14135"
     accessed: "2026-12-26"
+  - title: "Hong et al. (Chroma) — Context Rot: How Increasing Input Tokens Impacts LLM Performance"
+    url: "https://research.trychroma.com/context-rot"
+    accessed: "2026-12-31"
 ---
 
 ## 컨텍스트는 무한하지 않다
 
-에이전틱 루프가 진행될수록 컨텍스트 창은 점점 두꺼워진다. 관찰(observation), 도구 호출 결과, 모델의 중간 응답이 이터레이션마다 차곡차곡 쌓인다. 128k 토큰, 심지어 200k 토큰을 초과하는 컨텍스트 창을 지원하는 모델이 등장하면서 "컨텍스트가 늘어나도 괜찮다"는 막연한 안도감이 생겼다. 그러나 이 안도감은 위험하다.
+에이전틱 루프가 진행될수록 컨텍스트 창은 점점 두꺼워진다. 관찰(observation), 도구 호출 결과, 모델의 중간 응답이 이터레이션마다 차곡차곡 쌓인다. 100만 토큰 컨텍스트 창을 지원하는 모델이 늘면서 "컨텍스트가 늘어나도 괜찮다"는 막연한 안도감이 생겼다. 그러나 이 안도감은 위험하다.
 
 표준 밀집 셀프 어텐션의 연산량은 입력 토큰 n에 대해 O(n²)다. FlashAttention은 전체 어텐션 행렬을 저장하지 않아 보조 메모리를 선형으로 줄일 수 있고, 희소 어텐션은 계산하는 토큰 쌍을 바꾼다. 따라서 API 지연과 비용을 밀집 어텐션 공식만으로 바로 추정할 수는 없다. 긴 컨텍스트의 정보를 실제로 얼마나 잘 활용하는지는 별도로 평가해야 한다.
 
 ## 주의 예산(Attention Budget)이란
 
-**주의 예산(attention budget)**이란 모델이 한 번의 추론 패스에서 실질적으로 집중할 수 있는 정보의 총량을 가리킨다. 컨텍스트 창의 **크기(capacity)** 와 모델이 실제로 효과적으로 참조할 수 있는 정보의 **범위(effective range)** 는 다른 개념이다. 연구들은 일관되게 모델 어텐션이 창 전체에 균등하게 분산되지 않음을 보여준다. 가장 최근 토큰과 첫 번째 토큰 근방에 어텐션이 집중되고, 중간 구간은 상대적으로 소홀해지는 경향이 있다.
+**주의 예산(attention budget)**이란 모델이 한 번의 추론 패스에서 실질적으로 집중할 수 있는 정보의 총량을 가리킨다. 컨텍스트 창의 **크기(capacity)** 와 모델이 실제로 효과적으로 참조할 수 있는 정보의 **범위(effective range)** 는 다른 개념이다. Chroma가 2025년에 18개 모델로 실험한 결과, 모든 실험에서 입력이 길어질수록 성능이 떨어졌다. 정보의 위치도 영향을 줄 수 있다. 5-2장에서 살펴볼 Lost in the Middle 연구에서 일부 모델은 앞이나 끝에 놓인 정보는 잘 쓰고 중간에 놓인 정보는 놓치는 경향을 보였다. 아래 그림은 이 경향을 단순화한 것이며 어텐션 가중치를 측정한 값이 아니다.
 
 이 불균등한 집중도를 고려해 컨텍스트를 배치하는 것이 주의 예산 설계의 핵심이다. 중요한 지시나 핵심 사실을 컨텍스트 창 한가운데에 아무렇게나 놓으면, 모델이 그것을 제대로 참조하지 못할 위험이 생긴다.
 
@@ -86,6 +89,7 @@ def run_loop(task: str, tools: list, max_iters: int = 30):
             messages = compact(messages)
 
         response = model.generate(messages, tools=tools)
+        messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason == "end_turn":
             return response.content
@@ -95,6 +99,7 @@ def run_loop(task: str, tools: list, max_iters: int = 30):
             # 도구 결과 크기도 제한: 대용량 파일은 요약본만 추가
             messages.append({
                 "role": "tool",
+                "tool_call_id": call.id,
                 "content": truncate_if_large(result, max_chars=4000)
             })
 
@@ -103,7 +108,7 @@ def run_loop(task: str, tools: list, max_iters: int = 30):
 
 ## 컨텍스트를 정적·동적으로 나누기
 
-Anthropic의 컨텍스트 엔지니어링 가이드는 컨텍스트를 **정적(static)** 부분과 **동적(dynamic)** 부분으로 분리해 설계할 것을 권장한다.
+캐시를 활용하고 압축 대상을 분명히 하려면 컨텍스트를 **정적(static)** 부분과 **동적(dynamic)** 부분으로 나누어 설계하는 편이 좋다.
 
 | 구분 | 내용 | 위치 | 변경 빈도 |
 |------|------|------|-----------|
@@ -111,7 +116,7 @@ Anthropic의 컨텍스트 엔지니어링 가이드는 컨텍스트를 **정적(
 | 동적 | 관찰, 도구 결과, 모델 응답 | 뒤쪽 누적 | 매 이터레이션 |
 | 압축 대상 | 오래된 동적 내용 | 중간 구간 | 임계치 도달 시 |
 
-정적 부분은 **프롬프트 캐싱(prompt caching)**의 주요 대상이기도 하다. 변하지 않는 앞쪽 내용을 캐시하면 반복 호출 비용을 크게 줄일 수 있다(캐시 읽기는 기본 입력가의 약 10%).
+정적 부분은 **프롬프트 캐싱(prompt caching)**의 주요 대상이기도 하다. 변하지 않는 앞쪽 내용을 캐시하면 반복 호출 비용을 크게 줄일 수 있다(Claude의 캐시 읽기 가격은 모델에 따라 기본 입력가의 2.5~10%다. 9-5장 참고).
 
 Anthropic 멀티에이전트 리서치 시스템은 서브에이전트에게 **별도의 컨텍스트를 부여해** 오케스트레이터의 컨텍스트 창이 오염되지 않도록 격리하는 방식을 채택했다. 이는 주의 예산을 여러 에이전트에 분산하는 부가 효과도 낳는다.
 

@@ -13,7 +13,7 @@ estimated_minutes: 32
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Geoffrey Huntley — Ralph Wiggum as a software engineer"
     url: "https://ghuntley.com/ralph/"
     accessed: "2026-10-05"
@@ -52,7 +52,7 @@ This distinction is not a mere implementation detail. The two approaches produce
 
 ## JIT Retrieval: Identifiers as Stable Context
 
-The core idea of JIT retrieval is **storing addresses in the context rather than content**. Instead of the full file content, store the file path and fetch it with a `read_file` tool when needed. Anthropic's context engineering guide describes this as "keeping identifiers such as file paths as stable context and loading their contents at runtime."
+The core idea of JIT retrieval is **storing addresses in the context rather than content**. Instead of the full file content, store the file path and fetch it with a `read_file` tool when needed. Anthropic's context engineering guide describes agents that keep lightweight identifiers, such as file paths, stored queries, and web links, and use tools to load the data at runtime.
 
 Why is this effective? A file path is a few dozen tokens; the file itself may be thousands or tens of thousands of tokens. If a loop works with ten source files, pre-loading bloats the context by tens of thousands of tokens, while JIT loading keeps only the path list — fetching each file only when it is actually being edited.
 
@@ -153,7 +153,7 @@ The two strategies are not mutually exclusive. Production systems typically comb
 - **Repetitive execution loop (Ralph pattern):** Fresh context. All state externalized into PROMPT.md and NOTES.md.
 - **Multi-agent, long-horizon research:** JIT retrieval + external vector database + sub-agent isolation.
 
-Anthropic's context engineering guide highlights the JIT pattern — "keeping identifiers such as file paths in context and loading actual content at runtime" — as a particularly effective strategy for coding agents.
+The same guide presents Claude Code as a hybrid: CLAUDE.md files go into the context up front, and tools such as `glob` and `grep` find other files when they are needed. Runtime exploration is slower than retrieving precomputed data, so combine the two approaches to suit the task.
 
 Context is a finite resource. How to fill it — what to pre-load, what to fetch just-in-time, and what to preserve between iterations — is one of the core design decisions a loop engineer must make.
 

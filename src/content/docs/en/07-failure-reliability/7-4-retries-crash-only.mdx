@@ -20,6 +20,15 @@ references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
+  - title: "Candea & Fox — Crash-Only Software (HotOS IX, 2003)"
+    url: "https://www.usenix.org/conference/hotos-ix/crash-only-software"
+    accessed: "2026-12-31"
+  - title: "AWS Architecture Blog — Exponential Backoff And Jitter"
+    url: "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+    accessed: "2026-12-31"
+  - title: "Claude Docs: API errors"
+    url: "https://platform.claude.com/docs/en/api/errors"
+    accessed: "2026-12-31"
 ---
 
 ## Two Kinds of Error
@@ -35,10 +44,12 @@ Errors in an agentic loop have fundamentally different characters. Some resolve 
 │ Network timeout     │ Invalid API key                        │
 │ Momentary overload  │ Non-existent file path                 │
 │ Temporary rate cap  │ Schema mismatch (code bug)             │
-│ HTTP 503 / 429      │ Unauthorized action (403)              │
+│ HTTP 429/503/529    │ Unauthorized action (403)              │
 │                     │ Malformed arguments (400)              │
 └─────────────────────┴────────────────────────────────────────┘
 ```
+
+A status code alone does not settle the classification. On the Claude API, a 529 means temporary overload. A 429 usually clears after a short wait, but a 429 caused by a monthly spend cap keeps failing until access resumes. If the response has a `retry-after` header, follow it before your own backoff calculation. If the provider SDK already retries, remember that an outer retry multiplies the number of calls.
 
 **Transient errors** benefit from retrying. **Permanent errors** do not — retrying them produces the same result and, worse, slides the loop into the doom-loop pattern described in chapter 7-1.
 
@@ -112,7 +123,7 @@ This pattern connects back to the doom-loop defense in chapter 7-1. Explicitly s
 
 ## Crash-Only Design
 
-**Crash-only design** is a philosophy from distributed systems research that carries a counterintuitive premise: do not distinguish between "normal shutdown" and "abnormal shutdown." **Every termination is a crash, and the only recovery path is restart.**
+**Crash-only design**, proposed by George Candea and Armando Fox in 2003, carries a counterintuitive premise: do not distinguish between "normal shutdown" and "abnormal shutdown." **Every termination is a crash, and the only recovery path is restart.**
 
 The core principles of crash-only design:
 

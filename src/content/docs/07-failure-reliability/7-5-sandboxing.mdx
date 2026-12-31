@@ -17,9 +17,12 @@ references:
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
     accessed: "2026-10-05"
-  - title: "Anthropic — Writing effective tools for AI agents"
-    url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
-    accessed: "2026-10-05"
+  - title: "Simon Willison — Designing Agentic Loops"
+    url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Sandboxing"
+    url: "https://code.claude.com/docs/en/sandboxing"
+    accessed: "2026-12-31"
   - title: "Python — subprocess"
     url: "https://docs.python.org/3/library/subprocess.html"
     accessed: "2026-10-05"
@@ -174,7 +177,9 @@ async def run_agent_loop(task):
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Anthropic의 도구 설계 가이드는 에이전트에게 "필요할 수도 있는" 권한을 미리 부여하지 말라고 강조한다. 필요한 순간에 필요한 권한을 동적으로 부여하는 방식이 블래스트 반경을 크게 줄인다.
+"필요할 수도 있는" 권한을 미리 부여하지 말고, 필요한 순간에 필요한 범위만 부여한다. 자격 증명도 같은 원칙을 따른다. Simon Willison은 테스트나 스테이징 환경의 자격 증명을 쓰고, 비용이 발생하는 자격 증명에는 예산 한도를 낮게 두라고 권한다.
+
+권한 규칙과 샌드박스는 서로 다른 일을 한다. 권한은 행동을 실행해도 되는지를 정하고, 샌드박스는 이미 실행된 명령이 어디까지 닿을 수 있는지를 제한한다. Claude Code의 Bash 샌드박스도 승인된 명령의 쓰기 폴더와 네트워크 접근을 제한한다. 하나가 뚫려도 피해가 제한되도록 둘을 함께 쓴다.
 
 ## 가역성 우선 설계
 

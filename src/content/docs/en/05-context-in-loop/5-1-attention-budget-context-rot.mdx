@@ -13,7 +13,7 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
@@ -23,17 +23,20 @@ references:
   - title: "Dao et al. — FlashAttention"
     url: "https://arxiv.org/abs/2205.14135"
     accessed: "2026-12-26"
+  - title: "Hong et al. (Chroma) — Context Rot: How Increasing Input Tokens Impacts LLM Performance"
+    url: "https://research.trychroma.com/context-rot"
+    accessed: "2026-12-31"
 ---
 
 ## Context Is Not Infinite
 
-As an agentic loop progresses, the context window grows thicker with every iteration. Observations, tool call results, and intermediate model responses pile up turn by turn. With models now supporting context windows of 128k or even 200k tokens, it is tempting to feel safe: "a bigger window means fewer worries." That comfort is dangerous.
+As an agentic loop progresses, the context window grows thicker with every iteration. Observations, tool call results, and intermediate model responses pile up turn by turn. With several current models supporting context windows of 1M tokens, it is tempting to feel safe: "a bigger window means fewer worries." That comfort is dangerous.
 
 Standard dense self-attention uses O(n²) attention arithmetic for n input tokens. FlashAttention avoids materializing the full attention matrix and can use linear auxiliary memory; sparse attention changes which pairs are computed. These implementation differences mean API latency and cost cannot be inferred directly from the dense formula.
 
 ## What Is the Attention Budget?
 
-The **attention budget** refers to the total amount of information a model can effectively focus on during a single inference pass. There is a meaningful distinction between the **capacity** of the context window (how many tokens it can hold) and the **effective range** of what the model reliably references. Research consistently shows that attention is not distributed uniformly across the full window. It tends to concentrate near the most recent tokens and near the very beginning of the context, leaving the middle relatively underweighted.
+The **attention budget** refers to the total amount of information a model can effectively focus on during a single inference pass. There is a meaningful distinction between the **capacity** of the context window (how many tokens it can hold) and the **effective range** of what the model reliably references. In a 2025 Chroma study of 18 models, performance fell in every experiment as input length grew. Position can also matter. In the Lost in the Middle study (Chapter 5-2), some models used information near the beginning or end well and missed information in the middle. The figure below simplifies that tendency. It does not show measured attention weights.
 
 Designing a context with this uneven distribution in mind is the essence of attention budget engineering. Placing critical instructions or key facts somewhere in the middle of the context window risks the model failing to reference them properly when it matters.
 
@@ -88,6 +91,7 @@ def run_loop(task: str, tools: list, max_iters: int = 30):
             messages = compact(messages)
 
         response = model.generate(messages, tools=tools)
+        messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason == "end_turn":
             return response.content
@@ -97,6 +101,7 @@ def run_loop(task: str, tools: list, max_iters: int = 30):
             # Limit individual tool result size: large files get truncated
             messages.append({
                 "role": "tool",
+                "tool_call_id": call.id,
                 "content": truncate_if_large(result, max_chars=4000)
             })
 
@@ -105,7 +110,7 @@ def run_loop(task: str, tools: list, max_iters: int = 30):
 
 ## Separating Static and Dynamic Context
 
-Anthropic's context engineering guide recommends designing the context as two distinct zones: a **static** part and a **dynamic** part.
+To use caching well and to make compaction targets explicit, design the context as two distinct zones: a **static** part and a **dynamic** part.
 
 | Zone | Contents | Position | Change Frequency |
 |------|----------|----------|-----------------|
@@ -113,7 +118,7 @@ Anthropic's context engineering guide recommends designing the context as two di
 | Dynamic | Observations, tool results, model responses | Rear (accumulating) | Every iteration |
 | Compaction target | Stale dynamic content | Middle zone | When threshold hit |
 
-The static portion is also the primary target for **prompt caching**. Caching the unchanging front section dramatically reduces the cost of repeated calls (cache reads cost roughly 10% of the base input price).
+The static portion is also the primary target for **prompt caching**. Caching the unchanging front section dramatically reduces the cost of repeated calls (on Claude models, a cache read costs 2.5% to 10% of the base input price, depending on the model; see Chapter 9-5).
 
 Anthropic's multi-agent research system adopted an approach where each sub-agent operates in **its own isolated context window**, so the orchestrator's context is never contaminated by sub-agent execution details. Sub-agents return only a summary when they complete their work. This isolation has the added benefit of distributing the attention budget across multiple agents.
 

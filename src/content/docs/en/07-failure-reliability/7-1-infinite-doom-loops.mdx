@@ -60,6 +60,7 @@ MAX_ITER = 50
 
 for iteration in range(MAX_ITER):
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
 
     if response.stop_reason == "end_turn":
         break  # model declared completion; exit immediately
@@ -87,9 +88,9 @@ The model burns tokens under the illusion of forward movement. The defining char
 ```text
 Doom Loop Detection Flow: no-progress check
 
-  Hash of iteration N output ─────┐
+  Hash of iteration N action ─────┐
                                    ├── identical? ──▶ stuck_count += 1
-  Hash of iteration N+1 output ───┘                       │
+  Hash of iteration N+1 action ───┘                       │
                                                            ▼
                                                stuck_count ≥ threshold?
                                                ├── Yes ──▶ inject strategy-change message
@@ -98,15 +99,16 @@ Doom Loop Detection Flow: no-progress check
 
 ## Implementing No-Progress Detection
 
-Hashing successive outputs and comparing them is the most practical doom-loop defense. Hash the text content of the model's response and compare it against the previous iteration.
+Comparing action hashes is an easy doom-loop defense to build. Hash the tool names, inputs, and results, and compare the hash with the previous iteration. If you hash only the text, every turn that calls tools without text gets the same value. If you hash the whole response, the call IDs change each time and hide the repetition.
 
 ```python
 # Conceptual pseudocode — actual API signatures may differ
 import hashlib
+import json
 
-def content_hash(response):
-    texts = [b.text for b in response.content if hasattr(b, "text")]
-    return hashlib.md5("".join(texts).encode()).hexdigest()
+def step_hash(calls, results):
+    step = [[c.name, c.input, r] for c, r in zip(calls, results)]
+    return hashlib.sha256(json.dumps(step, sort_keys=True).encode()).hexdigest()
 
 prev_hash = None
 stuck_count = 0
@@ -114,8 +116,16 @@ STUCK_THRESHOLD = 3
 
 for iteration in range(MAX_ITER):
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
+    if response.stop_reason == "end_turn":
+        break
 
-    h = content_hash(response)
+    results = [run_tool(call) for call in response.tool_calls]
+    messages.extend(
+        tool_result(c.id, r) for c, r in zip(response.tool_calls, results)
+    )
+
+    h = step_hash(response.tool_calls, results)
     if h == prev_hash:
         stuck_count += 1
     else:
@@ -124,16 +134,13 @@ for iteration in range(MAX_ITER):
 
     if stuck_count >= STUCK_THRESHOLD:
         messages.append(
-            system_message(
+            user_message(
                 "Your previous approach has been repeating. "
                 "Try a completely different method. "
                 "If you are genuinely stuck, call the report_stuck tool."
             )
         )
         stuck_count = 0
-
-    if response.stop_reason == "end_turn":
-        break
 ```
 
 A key nuance: when a `stuck` state is detected, **injecting a strategy-change message** is often more effective than simply aborting the loop. Retrying the exact same action with the exact same inputs produces the exact same result. Every retry must be accompanied by a **different approach**. This connects directly to the crash-only design philosophy covered in chapter 7-4.
@@ -168,11 +175,11 @@ stuck_tool = {
 }
 ```
 
-When the model calls `report_stuck`, the orchestrator or a human-in-the-loop gate receives the signal and can re-steer the strategy. This pattern — where the model recognizes its own limits and notifies the surrounding system — is explicitly recommended by Anthropic for long-running agent harnesses.
+When the model calls `report_stuck`, the orchestrator or a human-in-the-loop gate receives the signal and can re-steer the strategy. This pattern, where the model recognizes its own limits and notifies the surrounding system, complements automatic detection in the harness. It does not replace the hard cap, because a model may not notice that it is stuck.
 
 ## Priority Order for Defenses
 
-Anthropic's long-running agent guide emphasizes that **stopping early** when the loop has gone off-course is far cheaper than recovering after the fact. An infinite or doom loop running for dozens of iterations wastes cost, time, and precious context window space.
+When a loop goes off course, **stopping early** usually costs less than recovering later. An infinite or doom loop running for dozens of iterations wastes cost, time, and precious context window space.
 
 ```text
 Defense Priority (outermost to innermost)

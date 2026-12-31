@@ -13,13 +13,16 @@ estimated_minutes: 30
 references:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — How we built our multi-agent research system"
     url: "https://www.anthropic.com/engineering/multi-agent-research-system"
     accessed: "2026-10-05"
   - title: "Lilian Weng — LLM Powered Autonomous Agents"
     url: "https://lilianweng.github.io/posts/2023-06-23-agent/"
     accessed: "2026-10-05"
+  - title: "Claude Code Docs: Memory"
+    url: "https://code.claude.com/docs/en/memory"
+    accessed: "2026-12-31"
 ---
 
 ## What Does "Memory" Mean for an LLM?
@@ -92,14 +95,14 @@ def run_loop_with_memory(task: str):
     prior_notes = load_relevant_notes(task)
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": task},
+        {"role": "user", "content": (
+            f"{task}\n\n[Prior notes]\n{prior_notes}" if prior_notes else task
+        )},
     ]
-    if prior_notes:
-        messages.append({"role": "assistant",
-                         "content": f"[Prior notes]\n{prior_notes}"})
 
     while True:
         response = model.generate(messages)
+        messages.append({"role": "assistant", "content": response.content})
         if response.stop_reason == "end_turn":
             break
         # ... tool execution ...
@@ -116,6 +119,8 @@ The key to structured note-taking is **prompting the agent to write its own note
 | Discovered fact | "No users.role column in DB schema" | When a key fact emerges from tool output |
 | Decision made | "Support Python 3.11+ only" | When a design choice is confirmed |
 | Pending item | "Rate limiting not yet implemented" | When handing off to the next iteration |
+
+Auto memory in Claude Code is also file-based. When it is on, Claude saves what it learns to `MEMORY.md`, and each session loads only the first 200 lines or 25KB, whichever comes first. The same layout suits a custom memory: put a short index first and read the details when they are needed.
 
 ## External Memory: Vector Databases and Retrieval
 

@@ -13,7 +13,7 @@ estimated_minutes: 32
 references:
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
@@ -180,6 +180,6 @@ for iteration in range(MAX_ITER):
 
 ## 빠른 실패의 가치
 
-오류 캐스케이드와 목표 표류 모두에서 **빠른 실패(fail fast)** 는 귀중한 원칙이다. Anthropic의 하네스 가이드는 "루프가 잘못된 경로에 있다면 조기에 중단하는 것이 수십 이터레이션 후에 중단하는 것보다 훨씬 저렴하다"고 강조한다. 오류를 감지하는 즉시 명시적으로 처리하고, 의심스러운 상황에서 계속 진행하는 것보다 중단하는 것을 기본값으로 삼아야 한다.
+오류 캐스케이드와 목표 표류 모두에서 **빠른 실패(fail fast)** 는 귀중한 원칙이다. 잘못된 경로에 들어선 루프는 수십 이터레이션 뒤보다 일찍 멈출수록 버리는 작업과 비용이 적다. 오류를 감지하는 즉시 명시적으로 처리하고, 의심스러운 상황에서 계속 진행하는 것보다 중단하는 것을 기본값으로 삼아야 한다.
 
 다음 챕터에서는 루프가 실패했을 때 **어디서부터 다시 시작할 수 있는지**를 보장하는 체크포인팅과 멱등성을 다룬다.

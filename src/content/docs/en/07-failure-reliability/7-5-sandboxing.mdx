@@ -17,9 +17,12 @@ references:
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
     accessed: "2026-10-05"
-  - title: "Anthropic — Writing effective tools for AI agents"
-    url: "https://www.anthropic.com/engineering/writing-tools-for-agents"
-    accessed: "2026-10-05"
+  - title: "Simon Willison — Designing Agentic Loops"
+    url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Sandboxing"
+    url: "https://code.claude.com/docs/en/sandboxing"
+    accessed: "2026-12-31"
   - title: "Python — subprocess"
     url: "https://docs.python.org/3/library/subprocess.html"
     accessed: "2026-10-05"
@@ -174,7 +177,9 @@ Another core technique for reducing blast radius is the **principle of least pri
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Anthropic's tool design guide emphasizes: do not pre-grant permissions the agent "might" need. Grant the minimum required at the moment it is needed. Dynamically scoped permissions dramatically reduce blast radius.
+Do not pre-grant permissions that the agent "might" need. Grant the minimum required at the moment it is needed. Apply the same rule to credentials. Simon Willison advises using credentials for test or staging environments, and setting a tight budget limit on any credential that can spend money.
+
+Permission rules and a sandbox do different jobs. A permission decides whether an action may run. A sandbox limits what a command can reach once it runs. The Bash sandbox in Claude Code, for example, restricts the folders that an approved command can write to and the network it can reach. Use both, so that a failure in one is still contained by the other.
 
 ## Reversibility-First Design
 

@@ -56,6 +56,7 @@ MAX_ITER = 50
 
 for iteration in range(MAX_ITER):
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
 
     if response.stop_reason == "end_turn":
         break  # 모델이 완료를 선언하면 즉시 탈출
@@ -83,9 +84,9 @@ else:
 ```text
 둠 루프 감지 흐름: no-progress 검사
 
-  이터레이션 N 출력 해시 ─────┐
+  이터레이션 N 행동 해시 ─────┐
                                ├── 동일? ──▶ stuck_count += 1
-  이터레이션 N+1 출력 해시 ───┘                    │
+  이터레이션 N+1 행동 해시 ───┘                    │
                                                     ▼
                                          stuck_count ≥ 임계치?
                                          ├── Yes ──▶ 전략 전환 메시지 주입
@@ -94,15 +95,16 @@ else:
 
 ## no-progress 감지 구현
 
-출력 해시를 비교하는 no-progress 감지가 가장 실용적인 둠 루프 방지책이다. 모델 응답의 텍스트 내용을 해시하여 이전 이터레이션과 비교한다.
+행동 해시를 비교하는 no-progress 감지는 구현하기 쉬운 둠 루프 방지책이다. 도구 이름, 입력, 결과를 해시하여 이전 이터레이션과 비교한다. 텍스트만 해시하면 텍스트 없이 도구만 호출한 턴이 모두 같은 값이 되고, 응답 전체를 해시하면 매번 바뀌는 호출 ID 때문에 반복을 놓친다.
 
 ```python
 # 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다
 import hashlib
+import json
 
-def content_hash(response):
-    texts = [b.text for b in response.content if hasattr(b, "text")]
-    return hashlib.md5("".join(texts).encode()).hexdigest()
+def step_hash(calls, results):
+    step = [[c.name, c.input, r] for c, r in zip(calls, results)]
+    return hashlib.sha256(json.dumps(step, sort_keys=True).encode()).hexdigest()
 
 prev_hash = None
 stuck_count = 0
@@ -110,8 +112,16 @@ STUCK_THRESHOLD = 3
 
 for iteration in range(MAX_ITER):
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
+    if response.stop_reason == "end_turn":
+        break
 
-    h = content_hash(response)
+    results = [run_tool(call) for call in response.tool_calls]
+    messages.extend(
+        tool_result(c.id, r) for c, r in zip(response.tool_calls, results)
+    )
+
+    h = step_hash(response.tool_calls, results)
     if h == prev_hash:
         stuck_count += 1
     else:
@@ -120,16 +130,13 @@ for iteration in range(MAX_ITER):
 
     if stuck_count >= STUCK_THRESHOLD:
         messages.append(
-            system_message(
+            user_message(
                 "이전 접근 방식이 반복되고 있습니다. "
                 "완전히 다른 방법을 시도하세요. "
                 "막혔다면 report_stuck 도구를 호출하세요."
             )
         )
         stuck_count = 0
-
-    if response.stop_reason == "end_turn":
-        break
 ```
 
 중요한 점은 `stuck` 상태 감지 후 단순히 루프를 중단하는 것보다 **전략 변경을 요청하는 메시지를 주입**하는 것이 더 나은 경우가 많다는 것이다. 동일 오류를 동일 방식으로 재시도하면 결과는 동일하다. 재시도는 반드시 이전과 **다른 접근**을 동반해야 한다. 이는 7-4챕터의 크래시-온리 설계와 맥을 같이한다.
@@ -163,11 +170,11 @@ stuck_tool = {
 }
 ```
 
-이 도구를 통해 모델이 `report_stuck`을 호출하면 오케스트레이터 또는 인간 개입 게이트가 신호를 받아 전략을 재조정한다. 모델이 스스로 한계를 인식하고 상위 시스템에 알리는 이 패턴은 Anthropic이 장기 실행 에이전트 하네스에서 권장하는 방식이다.
+이 도구를 통해 모델이 `report_stuck`을 호출하면 오케스트레이터 또는 인간 개입 게이트가 신호를 받아 전략을 재조정한다. 모델이 스스로 한계를 인식하고 상위 시스템에 알리는 이 패턴은 하네스의 자동 감지를 보완한다. 모델이 막혔다는 사실을 깨닫지 못할 수도 있으므로 하드 캡을 대신하지는 못한다.
 
 ## 방어선의 우선순위
 
-Anthropic의 장기 실행 에이전트 가이드는 루프가 의도한 경로에서 벗어났을 때 **일찍 중단**하는 것이 사후 복구보다 훨씬 저렴하다고 강조한다. 무한 루프나 둠 루프가 수십 이터레이션 동안 돌면 비용, 시간, 컨텍스트 윈도 모두가 낭비된다.
+루프가 의도한 경로에서 벗어나면 **일찍 중단**하는 편이 나중에 복구하는 것보다 대개 저렴하다. 무한 루프나 둠 루프가 수십 이터레이션 동안 돌면 비용, 시간, 컨텍스트 윈도 모두가 낭비된다.
 
 ```text
 방어선 우선순위 (바깥에서 안으로)

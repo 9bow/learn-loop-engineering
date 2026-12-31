@@ -20,6 +20,15 @@ references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
     accessed: "2026-10-05"
+  - title: "Candea & Fox — Crash-Only Software (HotOS IX, 2003)"
+    url: "https://www.usenix.org/conference/hotos-ix/crash-only-software"
+    accessed: "2026-12-31"
+  - title: "AWS Architecture Blog — Exponential Backoff And Jitter"
+    url: "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+    accessed: "2026-12-31"
+  - title: "Claude Docs: API errors"
+    url: "https://platform.claude.com/docs/en/api/errors"
+    accessed: "2026-12-31"
 ---
 
 ## 오류의 두 가지 성격
@@ -36,10 +45,12 @@ references:
 │ 네트워크 타임아웃     │ 잘못된 API 키                          │
 │ 서버 일시 과부하      │ 존재하지 않는 파일 경로                 │
 │ 요금 한도 일시 초과   │ 스키마 불일치 (코드 버그)              │
-│ 503/429 HTTP 오류    │ 권한 없는 작업 (403)                  │
+│ 429/503/529 HTTP     │ 권한 없는 작업 (403)                  │
 │                      │ 잘못된 인수 (400)                     │
 └─────────────────────┴────────────────────────────────────────┘
 ```
+
+상태 코드만으로는 분류가 끝나지 않는다. Claude API의 529는 일시적 과부하를 뜻한다. 반면 429는 대개 잠시 뒤 풀리지만, 월 지출 한도에 도달해 생긴 429는 접근이 복구될 때까지 계속 실패한다. 응답에 `retry-after` 헤더가 있으면 직접 계산한 대기 시간보다 그 값을 먼저 따른다. 공급자 SDK가 이미 재시도한다면 바깥에서 또 재시도할 때 호출 수가 곱해지는 점도 고려한다.
 
 **일시적 오류**는 재시도가 도움된다. **영구적 오류**는 재시도해 봐야 결과는 동일하다. 더 나쁘게는, 영구적 오류를 재시도하면 둠 루프(7-1챕터)로 빠진다.
 
@@ -113,7 +124,7 @@ def build_retry_context(original_messages, error_history):
 
 ## 크래시-온리 설계
 
-분산 시스템 연구에서 발전한 **크래시-온리 설계(crash-only design)** 는 역설적인 아이디어를 담고 있다. "정상 종료"와 "비정상 종료"를 구분하지 않는다. **모든 종료는 크래시이고, 유일한 복구 방법은 재시작이다.**
+George Candea와 Armando Fox가 2003년에 제안한 **크래시-온리 설계(crash-only design)** 는 역설적인 아이디어를 담고 있다. "정상 종료"와 "비정상 종료"를 구분하지 않는다. **모든 종료는 크래시이고, 유일한 복구 방법은 재시작이다.**
 
 크래시-온리 설계의 핵심 원칙:
 
