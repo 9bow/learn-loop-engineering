@@ -19,17 +19,23 @@ references:
     accessed: "2026-10-05"
   - title: "Simon Willison — Designing Agentic Loops"
     url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "LangGraph — Interrupts"
     url: "https://docs.langchain.com/oss/python/langgraph/interrupts"
     accessed: "2026-12-26"
+  - title: "Andrej Karpathy — Software 3.0 (Latent Space)"
+    url: "https://www.latent.space/p/s3"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Permission modes"
+    url: "https://code.claude.com/docs/en/permission-modes"
+    accessed: "2026-12-31"
 ---
 
 ## Is Full Automation Always the Right Answer?
 
 When designing an agentic loop, "how much should be delegated to the agent" is simultaneously a technical question and a risk management question. Full autonomy maximizes speed and scalability — but if the agent performs an irreversible action incorrectly (deleting a production database, mass-overwriting files, calling an external API at the wrong moment), the damage can be severe. Conversely, requiring human approval at every single step eliminates the benefits of automation.
 
-**Human-in-the-Loop (HITL)** means designing the intervention point somewhere between these two extremes. Anthropic visualizes this as an **autonomy slider**. Where you set the slider depends on the risk of the task, whether its effects are reversible, and how much you trust the agent's current capability level.
+**Human-in-the-Loop (HITL)** means designing the intervention point somewhere between these two extremes. Andrej Karpathy describes this choice as an **autonomy slider**. Where you set the slider depends on the risk of the task, whether its effects are reversible, and how much you trust the agent's current capability level.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -121,28 +127,33 @@ Key patterns for ensuring idempotency:
 ```python
 # Pseudocode for conceptual illustration; actual API may differ.
 
-import hashlib
+import uuid
 
-def idempotent_execute(action: dict, completed_log: set) -> dict:
-    """
-    Idempotency guarantee: do not re-execute actions already completed.
-    """
-    # Generate a unique identifier for this action
-    action_id = hashlib.sha256(str(action).encode()).hexdigest()[:16]
+def plan_action(action: dict) -> dict:
+    """Create the operation ID before the approval request and store it with the state."""
+    planned = {**action, "operation_id": str(uuid.uuid4())}
+    persist_plan(planned)  # A restart reuses the same ID
+    return planned
 
-    if action_id in completed_log:
-        return {"status": "already_done", "action_id": action_id}
 
-    result = execute(action)
-    completed_log.add(action_id)
-    persist_log(completed_log)  # Persist to survive restarts
+def execute_once(planned: dict, completed_log: set) -> dict:
+    """Do not run the same operation ID twice."""
+    operation_id = planned["operation_id"]
+    if operation_id in completed_log:
+        return {"status": "already_done", "operation_id": operation_id}
 
-    return {"status": "done", "result": result, "action_id": action_id}
+    # Pass the same ID to the external API as its idempotency key
+    result = execute(planned, idempotency_key=operation_id)
+    persist_log(completed_log | {operation_id})
+
+    return {"status": "done", "result": result, "operation_id": operation_id}
 ```
+
+A hash of the action content would also block an intentional repeat of the same action. So create the ID when the action is planned, and reuse it on every retry. The process can still die after `execute` finishes and before the log is saved. A local log cannot close that gap, so you also need an idempotency key on the external API or a query of the current state (see Chapter 7-3).
 
 ## Autonomy Level Selection Guide
 
-Which autonomy level is right for a given task? Anthropic recommends the following criteria based on task characteristics.
+Which autonomy level is right for a given task? This course uses the following criteria as a starting point.
 
 | Task Characteristics | Recommended Autonomy Level |
 |--------------------|--------------------------|
@@ -152,7 +163,11 @@ Which autonomy level is right for a given task? Anthropic recommends the followi
 | Destructive actions (delete, deploy) | Always require human approval |
 | Read-only analysis | Full automation acceptable |
 
-**Full automation (YOLO mode)** is only appropriate for well-understood tasks, tasks whose effects are entirely reversible, and agents whose behavior has been sufficiently validated. Simon Willison explicitly calls out "YOLO mode" as a dangerous setting where the agent runs with no constraints whatsoever.
+**Full automation (YOLO mode)** is only appropriate for well-understood tasks, tasks whose effects are entirely reversible, and agents whose behavior has been sufficiently validated. Simon Willison uses "YOLO mode" for a setting where everything is approved by default. Willison lists data loss and data exfiltration among its risks and advises running it in a sandbox.
+
+### When a Classifier Approves Instead of a Person
+
+Automated review sits between manual approval and full automation. In Claude Code's auto mode, a separate classifier model reviews actions. Since v2.1.283, interactive terminal and VS Code sessions start in this mode by default. A classifier can misjudge, so keep explicit ask or deny rules for irreversible actions, and keep the execution environment isolated as well.
 
 ## Common Mistakes When Adopting HITL
 
@@ -164,6 +179,4 @@ Which autonomy level is right for a given task? Anthropic recommends the followi
 
 Human-in-the-Loop is not about constraining the agent's autonomy. It is about giving the agent the opportunity to **earn trust**. Start by requiring approval for all high-risk actions. As the agent's reliability is validated over time, gradually slide the autonomy slider to the right. That gradual progression is the sound deployment strategy.
 
-import Quiz from '../../../../components/learning/Quiz.tsx';
-
-<Quiz section="06-loop-control" lang="en" client:load />
+The next chapter moves one level out and looks at what starts and ends a loop from outside a single session.

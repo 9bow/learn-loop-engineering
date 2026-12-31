@@ -20,6 +20,9 @@ references:
   - title: "Zheng et al. — Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (arXiv:2306.05685)"
     url: "https://arxiv.org/abs/2306.05685"
     accessed: "2026-10-05"
+  - title: "Anthropic: Harness design for long-running application development"
+    url: "https://www.anthropic.com/engineering/harness-design-long-running-apps"
+    accessed: "2026-12-31"
 ---
 
 ## Generation Is Easy; Verification Is Hard
@@ -49,7 +52,7 @@ An agentic loop that only generates, without verification, exhibits the followin
 
 **Pattern 1: Premature Success.** The model declares the task complete before it actually is and exits the loop. Anthropic's long-running agent guide explicitly flags this as a critical failure mode. Without an external verifier — a test runner, a separate LLM judge — there is no way to catch this failure when it occurs.
 
-**Pattern 2: Self-Confirmation Bias.** When asked "Is the code you just wrote correct?", the model tends not to be genuinely critical of what it just created. The model acting as both generator and verifier is a conflict of interest.
+**Pattern 2: Self-Confirmation Bias.** When asked "Is the code you just wrote correct?", the model tends not to be genuinely critical of what it just created. The model acting as both generator and verifier is a conflict of interest. Anthropic's harness design article also reports that agents praise their own work. A separate verifier is still an LLM and is still lenient. But the article found it much easier to tune a separate verifier to be skeptical than to make a generator critical of its own work.
 
 **Pattern 3: Plausible Wrong Answers Propagating Downstream.** An LLM can produce text that is factually wrong but sounds confident, logical, and well-structured. If that wrong answer is used as the premise for the next step without verification, the error propagates through the entire downstream pipeline.
 
@@ -66,6 +69,7 @@ def run_loop_with_verification(task: str, tools: list, max_iters: int = 20):
     for _ in range(max_iters):
         # Stage 1: Generation (Generator)
         response = model.generate(messages, tools=tools)
+        messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason == "end_turn":
             candidate = response.content

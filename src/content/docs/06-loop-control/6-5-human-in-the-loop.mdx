@@ -19,17 +19,23 @@ references:
     accessed: "2026-10-05"
   - title: "Simon Willison — Designing Agentic Loops"
     url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "LangGraph — Interrupts"
     url: "https://docs.langchain.com/oss/python/langgraph/interrupts"
     accessed: "2026-12-26"
+  - title: "Andrej Karpathy — Software 3.0 (Latent Space)"
+    url: "https://www.latent.space/p/s3"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Permission modes"
+    url: "https://code.claude.com/docs/en/permission-modes"
+    accessed: "2026-12-31"
 ---
 
 ## 완전 자동화는 항상 옳은가
 
 에이전틱 루프를 설계할 때 "얼마나 많은 것을 에이전트에게 맡길 것인가"는 기술적 질문인 동시에 위험 관리 질문이다. 완전 자동화(full autonomy)는 속도와 확장성을 극대화하지만, 에이전트가 되돌리기 어려운 행동(프로덕션 DB 삭제, 대규모 파일 덮어쓰기, 외부 API 호출)을 잘못 수행할 경우 피해가 크다. 반대로 매 스텝마다 인간 승인을 요구하면 자동화의 이점이 사라진다.
 
-**Human-in-the-Loop(HITL)**는 이 양 극단 사이의 어느 지점에 개입 시점을 설계하는 것이다. Anthropic은 이를 **자율성 슬라이더(autonomy slider)**로 시각화한다. 슬라이더를 어디에 놓느냐는 태스크의 위험도, 되돌릴 수 있는지 여부(reversibility), 에이전트에 대한 신뢰 수준에 따라 달라진다.
+**Human-in-the-Loop(HITL)**는 이 양 극단 사이의 어느 지점에 개입 시점을 설계하는 것이다. Andrej Karpathy는 이 선택을 **자율성 슬라이더(autonomy slider)**라는 말로 설명했다. 슬라이더를 어디에 놓느냐는 태스크의 위험도, 되돌릴 수 있는지 여부(reversibility), 에이전트에 대한 신뢰 수준에 따라 달라진다.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
@@ -119,28 +125,33 @@ HITL이 실제로 안전하게 작동하려면 **멱등성(idempotency)**이 전
 ```python
 # 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
 
-import hashlib
+import uuid
 
-def idempotent_execute(action: dict, completed_log: set) -> dict:
-    """
-    멱등성 보장: 이미 완료된 행동은 재실행하지 않음.
-    """
-    # 행동 고유 식별자 생성
-    action_id = hashlib.sha256(str(action).encode()).hexdigest()[:16]
+def plan_action(action: dict) -> dict:
+    """승인을 요청하기 전에 작업 ID를 만들어 상태와 함께 저장."""
+    planned = {**action, "operation_id": str(uuid.uuid4())}
+    persist_plan(planned)  # 재시작해도 같은 ID를 사용
+    return planned
 
-    if action_id in completed_log:
-        return {"status": "already_done", "action_id": action_id}
 
-    result = execute(action)
-    completed_log.add(action_id)
-    persist_log(completed_log)  # 재시작 대비 영구 저장
+def execute_once(planned: dict, completed_log: set) -> dict:
+    """같은 작업 ID는 다시 실행하지 않음."""
+    operation_id = planned["operation_id"]
+    if operation_id in completed_log:
+        return {"status": "already_done", "operation_id": operation_id}
 
-    return {"status": "done", "result": result, "action_id": action_id}
+    # 외부 API에도 같은 ID를 멱등 키로 전달
+    result = execute(planned, idempotency_key=operation_id)
+    persist_log(completed_log | {operation_id})
+
+    return {"status": "done", "result": result, "operation_id": operation_id}
 ```
+
+행동 내용을 해시해서 ID로 쓰면 의도적으로 같은 작업을 두 번 하는 경우까지 막는다. 그래서 작업을 계획할 때 ID를 만들고, 재시도할 때 그 ID를 재사용한다. `execute`가 끝난 뒤 로그를 저장하기 전에 프로세스가 죽을 수도 있다. 이 틈은 로컬 로그만으로 막을 수 없으므로 외부 API의 멱등 키나 현재 상태 조회가 함께 필요하다(7-3장 참고).
 
 ## 자율성 레벨 선택 가이드
 
-어떤 자율성 레벨을 선택해야 할까? Anthropic은 작업의 특성에 따라 다음 기준을 권장한다.
+어떤 자율성 레벨을 선택해야 할까? 이 과정에서는 작업의 특성에 따라 다음 기준을 출발점으로 삼는다.
 
 | 작업 특성 | 권장 자율성 레벨 |
 |----------|----------------|
@@ -150,7 +161,11 @@ def idempotent_execute(action: dict, completed_log: set) -> dict:
 | 파괴적 행동 (삭제, 배포) | 항상 인간 승인 |
 | 읽기 전용 분석 | 완전 자동 가능 |
 
-**완전 자율화(YOLO 모드)**는 잘 이해된 작업, 되돌릴 수 있는 행동만 포함, 충분히 검증된 에이전트에서만 적절하다. Simon Willison은 "YOLO 모드"를 에이전트가 아무 제약 없이 실행되는 위험한 설정으로 명시적으로 경계한다.
+**완전 자율화(YOLO 모드)**는 잘 이해된 작업, 되돌릴 수 있는 행동만 포함, 충분히 검증된 에이전트에서만 적절하다. Simon Willison은 모든 행동이 기본으로 승인되는 상태를 "YOLO 모드"라 부르며, 데이터 유실과 유출 같은 위험을 줄이려면 샌드박스에서 실행하라고 권한다.
+
+### 사람 대신 분류기가 승인하는 방식
+
+수동 승인과 완전 자동화 사이에는 자동 검토라는 선택지도 있다. Claude Code의 auto mode는 별도의 분류기 모델이 행동을 검토한다. v2.1.283부터는 터미널과 VS Code에서 대화형 세션을 시작할 때 이 모드가 기본값이다. 분류기도 오판할 수 있으므로, 되돌릴 수 없는 작업에는 명시적인 승인 규칙이나 거부 규칙을 따로 둔다. 실행 환경의 격리도 별도로 유지한다.
 
 ## HITL을 도입할 때 흔한 실수
 
@@ -162,6 +177,4 @@ def idempotent_execute(action: dict, completed_log: set) -> dict:
 
 Human-in-the-Loop는 에이전트의 자율성을 제한하는 것이 아니다. 에이전트가 **신뢰를 쌓아가는 과정**이다. 처음에는 모든 위험 행동에 승인을 요구하고, 에이전트의 신뢰도가 검증될수록 자율성 슬라이더를 점진적으로 오른쪽으로 옮기는 것이 건전한 배포 전략이다.
 
-import Quiz from '../../../components/learning/Quiz.tsx';
-
-<Quiz section="06-loop-control" client:load />
+다음 챕터에서는 시야를 한 단계 넓혀, 세션 바깥에서 루프를 다시 시작하고 끝내는 조건을 살펴본다.

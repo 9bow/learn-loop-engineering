@@ -1,0 +1,156 @@
+---
+title: "Goal-Based and Scheduled Loops"
+description: What starts the next turn after a session stops, and what ends the loop. Compare goal, time, and event loops in Claude Code and Codex, and design the safeguards that unattended runs need.
+sidebar:
+  order: 6
+learning_objectives:
+  - "Design the condition that starts the next turn separately from the condition that ends the loop"
+  - "Write a goal condition that a separate evaluator can judge"
+  - "Apply saved state, overlap protection, and cost limits to a loop that runs unattended"
+prerequisites:
+  - "6-1-stopping-conditions"
+  - "6-2-generator-verifier-gap"
+estimated_minutes: 30
+references:
+  - title: "Claude Blog: Getting started with loops"
+    url: "https://claude.com/blog/getting-started-with-loops"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Keep Claude working toward a goal"
+    url: "https://code.claude.com/docs/en/goal"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Run prompts on a schedule"
+    url: "https://code.claude.com/docs/en/scheduled-tasks"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Cloud scheduled tasks"
+    url: "https://code.claude.com/docs/en/routines"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: Automate actions with hooks"
+    url: "https://code.claude.com/docs/en/hooks-guide"
+    accessed: "2026-12-31"
+  - title: "OpenAI: Follow a goal"
+    url: "https://developers.openai.com/codex/use-cases/follow-goals"
+    accessed: "2026-12-31"
+  - title: "OpenAI: Scheduled tasks"
+    url: "https://developers.openai.com/codex/app/automations"
+    accessed: "2026-12-31"
+  - title: "Addy Osmani: Loop Engineering"
+    url: "https://addyosmani.com/blog/loop-engineering/"
+    accessed: "2026-12-31"
+---
+
+## The Inner Loop and the Outer Loop
+
+The loops so far repeated model calls and tool executions. This **inner loop** stops when the model returns `end_turn`, and then a person types the next instruction. An **outer loop** hands that role to the system. When the model ends a turn, the system tests a condition and starts again, or it starts a new run at a set time or on an event.
+
+An outer loop needs separate answers to two questions. What starts the next run? What ends the whole loop?
+
+| Type | What starts the next run | What ends it | Suitable work |
+|---|---|---|---|
+| Turn-based | A person's prompt | The model judges that it is done or needs more information | Exploration, design decisions |
+| Goal-based | The end of the previous turn | An evaluator confirms the condition, or a limit is reached | Migrations, fixing failing tests |
+| Time-based | An interval or a clock time | A person cancels it, or the work is finished | Watching a PR, daily issue triage |
+| Event-based | An external event such as a new PR or an API call | Each run meets its own goal | Alert investigation, checks after a deploy |
+
+The Claude Code team uses a similar grouping: turn-based, goal-based, and time-based loops, plus proactive loops that combine them. This table separates time from events.
+
+## Goal-Based Loops: Another Model Decides When to Stop
+
+In Claude Code, `/goal` takes a completion condition. After each turn, a separate small model reads the conversation and returns one of three verdicts.
+
+- **Not yet met**: the work continues, and the reason guides the next turn.
+- **Met**: the goal is cleared and recorded as achieved.
+- **Impossible**: the evaluator judges that the condition can never hold. The goal is cleared and recorded as failed.
+
+This applies the generator-verifier split from Chapter 6-2 to the stopping condition. But the evaluator **does not run commands or read files**. It judges only what appears in the conversation, so write the condition in a way that makes the working model show its evidence there.
+
+```text
+Weak condition
+  /goal clean up the auth module nicely
+
+Condition that can be judged
+  /goal `npm test` exits 0, and `git status` shows
+        no changes outside src/auth.
+        Show the output of both commands. Stop after 20 turns.
+```
+
+A good condition names a measurable end state, a way to prove it, and the constraints that must hold along the way. Add a limit on turns or time. A goal that ended at its limit is not a success, so find out what work remains.
+
+Codex also has `/goal`. It works across turns toward a verifiable stopping condition, and you control it with `/goal pause`, `/goal resume`, and `/goal clear`. OpenAI advises naming one objective and one stopping condition, and defining the commands or artifacts that prove progress.
+
+If you need a deterministic check instead of an LLM evaluator, a Claude Code **Stop hook** can run a script. A script that always blocks the stop creates a doom loop of its own, so it must read the `stop_hook_active` input field. Claude Code overrides the hook and ends the turn after eight blocks in a row with no tool call in between.
+
+## Time-Based and Event-Based Loops
+
+Claude Code offers three ways to schedule work, which differ in where the work runs.
+
+| Method | Runs on | Minimum interval | Points to know |
+|---|---|---|---|
+| `/loop` | An open local session | 1 minute | Without an interval, Claude picks a delay from 1 minute to 1 hour. Recurring tasks expire after 30 days |
+| Desktop scheduled task | Your computer | 1 minute (1 hour in the forms) | No open session is needed, but the computer must be on |
+| Cloud scheduled task | The cloud | 1 hour | Works on a fresh clone. A GitHub event or an API call can also start it |
+
+Codex scheduled tasks in the ChatGPT desktop app can work on a local project or in a separate worktree. A task scheduled inside an existing chat keeps that context. A standalone task starts a new chat for each run.
+
+If the wait is long and changes are rare, frequent polling mostly spends tokens. Use an event when one is available. If you must poll, match the interval to how often the target really changes.
+
+The numbers in this section come from the documentation on December 31, 2026, and can change between versions.
+
+## A Minimal Implementation: Verification, State, and Limits
+
+The core of an outer loop is small even without product features. The code below runs as written once you pass in `do_turn` and `verify`. It stores its state in a file, so an interrupted loop resumes with the turns it has left.
+
+```python
+import json
+from pathlib import Path
+
+
+def run_goal(do_turn, verify, state_path: Path,
+             max_turns: int = 20, max_stalled: int = 3) -> str:
+    """verify() returns (passed, evidence string)."""
+    if state_path.exists():
+        state = json.loads(state_path.read_text())
+    else:
+        state = {"turns": 0, "stalled": 0, "evidence": None}
+
+    while True:
+        passed, evidence = verify()       # An external check, not the working model
+        if passed:
+            return "met"
+        stalled = state["stalled"] + 1 if evidence == state["evidence"] else 0
+        if stalled >= max_stalled:
+            return "stalled"
+        if state["turns"] >= max_turns:
+            return "turn_limit"
+
+        # Save before the turn so that an interrupted turn also counts
+        state = {"turns": state["turns"] + 1,
+                 "stalled": stalled, "evidence": evidence}
+        state_path.write_text(json.dumps(state))
+        do_turn(evidence)                 # Pass the failure evidence to the next turn
+```
+
+Only `met` is a success. Treat `stalled` and `turn_limit` as results to hand to a person. Do not reuse an old state file for a new goal.
+
+## Safeguards for Unattended Runs
+
+A loop that nobody watches also makes mistakes that nobody watches. Decide the following before you schedule one.
+
+- **Overlapping runs**: the next run can start before the previous one ends. Use a lock, and define how to clear a lock left by a crash.
+- **Workspace isolation**: if several agents edit at once, use a git worktree or a separate clone. A worktree prevents file collisions, but it does not isolate shared resources such as databases and APIs.
+- **State file**: record attempted work, passed checks, and remaining work outside the conversation. If you save the IDs of handled issues, the next run does not process them again.
+- **Separate maker and checker**: a review agent with a fresh context examines the test results and the diff. Leave merge and deploy approval to a person, following the criteria in Chapter 6-5.
+- **Permissions**: start with a narrow set of automatic approvals. If an issue body or a web page can start a run, it is also a prompt injection path (see Chapter 8-1).
+- **Cost**: set a limit for each run and for the whole day. A task that costs $0.50 per run and runs every 10 minutes makes 144 runs a day, or $72. The same task every hour costs $12.
+- **Nothing to do**: let a script look for changes before any model call, and exit at once if there are none.
+
+Osmani points out that when a loop says "done", that is a claim and not a proof. An outer loop removes the prompts that a person typed each time. It does not remove the need to understand the result and take responsibility for it.
+
+## Which Loop to Choose
+
+Run the task once by hand first. If a command can check completion and the work needs several turns, choose a goal-based loop. If the same task repeats on new inputs, choose a time-based or event-based loop. If there is no way to check the result, build the verification before you automate the repetition.
+
+This section covered the four stopping conditions, ways to verify, human intervention, and the outer loop. The next section looks at the failures that still occur with these mechanisms in place, and how to recover from them.
+
+import Quiz from '../../../../components/learning/Quiz.tsx';
+
+<Quiz section="06-loop-control" lang="en" client:load />

@@ -13,13 +13,19 @@ estimated_minutes: 28
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Simon Willison — Designing Agentic Loops"
     url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: How the agent loop works"
+    url: "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+    accessed: "2026-12-31"
+  - title: "Claude Docs: Task budgets"
+    url: "https://platform.claude.com/docs/en/build-with-claude/task-budgets"
+    accessed: "2026-12-31"
 ---
 
 ## 루프를 멈추는 것도 설계다
@@ -35,7 +41,7 @@ references:
 │  유형           │  설명 및 예시                               │
 ├─────────────────┼────────────────────────────────────────────┤
 │  ① 의미적 완료  │  모델이 "작업 완료"를 선언 (stop_reason     │
-│  (Semantic)    │  == "end_turn"). 올바른 성공 종료.           │
+│  (Semantic)    │  == "end_turn"). 검증을 통과해야 성공.        │
 ├─────────────────┼────────────────────────────────────────────┤
 │  ② 반복 한도   │  최대 이터레이션 수 도달. 하드 안전망.       │
 │  (Iteration)   │  예: max_iterations = 30                   │
@@ -43,8 +49,8 @@ references:
 │  ③ 자원 상한   │  토큰 수, 비용(USD), 실행 시간(wall-clock)  │
 │  (Resource)    │  초과. 예: max_tokens = 200_000             │
 ├─────────────────┼────────────────────────────────────────────┤
-│  ④ 무진전 감지 │  연속 N회 출력이 동일하거나 목표 대비        │
-│  (No-progress) │  진전이 없음 감지. 출력 해시 비교 등.        │
+│  ④ 무진전 감지 │  연속 N회 행동이 동일하거나 목표 대비        │
+│  (No-progress) │  진전이 없음 감지. 행동 해시 비교 등.        │
 └─────────────────┴────────────────────────────────────────────┘
 ```
 
@@ -52,13 +58,14 @@ references:
 
 ## 유형 ①: 의미적 완료 (end_turn)
 
-모델이 스스로 작업이 완료됐다고 판단하고 `stop_reason == "end_turn"` 또는 `finish_reason == "stop"`을 반환하면 루프를 종료한다. 이것이 **정상적인 성공 종료 경로**다.
+모델이 스스로 작업이 완료됐다고 판단하면 `stop_reason == "end_turn"` 또는 `finish_reason == "stop"`을 반환한다. 가장 단순한 루프는 이 신호를 **정상 종료**로 처리한다.
 
 ```python
 # 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
 
 while True:
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
 
     # 의미적 완료: 모델이 "끝"을 선언
     if response.stop_reason == "end_turn":
@@ -83,6 +90,7 @@ MAX_ITERATIONS = 30
 
 for iteration in range(MAX_ITERATIONS):
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
 
     if response.stop_reason == "end_turn":
         return {"status": "success", "result": response.content}
@@ -106,48 +114,61 @@ max_iterations를 얼마로 설정할지는 태스크 복잡도에 따라 다르
 | 실행 시간 | 30분 wall-clock | 타임아웃 종료 |
 | 출력 토큰 수 | 10,000 토큰/호출 | 응답 잘림 방지 처리 |
 
+직접 구현하기 전에 사용하는 도구가 제공하는 한도도 살펴본다. 한도마다 강제력이 다르다.
+
+| 한도 | 강제 여부 |
+|---|---|
+| Claude Agent SDK `max_turns` | 도구 호출이 있는 턴과 마지막 텍스트 턴을 센다. 도달하면 `error_max_turns` 결과로 끝난다 |
+| Claude Agent SDK `max_budget_usd` | 응답이 도착한 뒤 비용을 비교하므로, 마지막 응답 비용만큼 상한을 넘을 수 있다 |
+| Claude API `max_tokens` | 요청 한 번의 출력 토큰을 강제로 제한한다. 루프 전체의 한도는 아니다 |
+| Claude API task budget (베타) | 루프 전체에 남은 토큰을 모델에 알려 준다. 강제 한도가 아니라 권고다 |
+
+SDK의 턴 수와 비용 상한은 기본값이 없으므로 직접 지정해야 한다.
+
 자원 상한은 특히 **예측 불가능한 반복(open-ended loops)**에서 필수다. 버그를 찾아서 고치는 에이전트가 해결할 수 없는 버그를 만나면 무한정 도구를 호출할 수 있다. 시간 또는 비용 상한이 없으면 사용자가 인지하기 전에 큰 비용이 발생한다.
 
 ## 유형 ④: 무진전 감지 (No-progress Detection)
 
 가장 미묘한 종료 조건이다. 루프가 돌고 있지만 실질적인 진전이 없는 상태를 감지한다.
 
-가장 단순한 구현은 **출력 해시 비교**다. 연속 두 이터레이션의 모델 출력(또는 코드베이스 상태)이 동일하면 루프가 제자리를 맴돌고 있다는 신호다.
+가장 단순한 구현은 **행동 해시 비교**다. 여러 이터레이션에서 같은 도구를 같은 입력으로 호출했는데 결과도 같다면 루프가 제자리를 맴돌고 있다는 신호다. 응답 전체를 해시하면 안 된다. 도구 호출 ID가 매번 달라서 같은 행동도 다른 값이 된다.
 
 ```python
 # 개념 이해용 의사 코드이며 실제 API와 다를 수 있습니다.
 
 import hashlib
+import json
 
-def detect_no_progress(response_history: list, window: int = 3) -> bool:
-    """
-    최근 N개 응답의 해시가 모두 동일하면 무진전으로 판단.
-    """
-    if len(response_history) < window:
-        return False
+def step_signature(calls: list, results: list) -> str:
+    """도구 이름·입력·결과만 사용하고 호출 ID는 제외."""
+    step = [[c.name, c.input, r] for c, r in zip(calls, results)]
+    return hashlib.sha256(json.dumps(step, sort_keys=True).encode()).hexdigest()
 
-    recent = response_history[-window:]
-    hashes = [
-        hashlib.md5(str(r).encode()).hexdigest()
-        for r in recent
-    ]
-    return len(set(hashes)) == 1   # 모두 동일 = 제자리걸음
+
+def detect_no_progress(history: list, window: int = 3) -> bool:
+    """최근 N개 스텝의 서명이 모두 동일하면 무진전으로 판단."""
+    return len(history) >= window and len(set(history[-window:])) == 1
 
 
 # 루프에서 사용
-response_history = []
+history = []
 
 for iteration in range(MAX_ITERATIONS):
     response = model.generate(messages, tools=tools)
-    response_history.append(response.content)
-
-    if detect_no_progress(response_history, window=3):
-        return {"status": "no_progress", "last_state": get_current_state()}
+    messages.append(assistant(response))
 
     if response.stop_reason == "end_turn":
         return {"status": "success", "result": response.content}
-    # ...
+
+    results = [run_tool(call) for call in response.tool_calls]
+    messages.extend(tool_result(r) for r in results)
+
+    history.append(step_signature(response.tool_calls, results))
+    if detect_no_progress(history, window=3):
+        return {"status": "no_progress", "last_state": get_current_state()}
 ```
+
+상태를 기다리는 폴링 도구는 정상일 때도 같은 결과를 반복할 수 있으므로 별도의 시간 한도로 관리한다.
 
 무진전 감지는 해시 비교 외에 더 정교한 방법도 있다. 완료된 하위 작업 목록이 늘어나지 않는지, 수정된 파일 수가 증가하지 않는지, 테스트 통과율이 개선되지 않는지 등을 확인하는 도메인 특화 지표를 활용할 수 있다.
 
@@ -163,7 +184,7 @@ def run_safe_loop(task: str, tools: list,
                   timeout_sec: int = 1800) -> dict:
 
     messages = [{"role": "user", "content": task}]
-    response_history = []
+    history = []
     start_time = now()
     total_tokens = 0
     total_cost = 0.0
@@ -178,25 +199,28 @@ def run_safe_loop(task: str, tools: list,
             return {"status": "timeout"}
 
         response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
         total_tokens += response.usage.total_tokens
         total_cost += response.usage.cost_usd
 
-        response_history.append(response.content)
-
-        # ① 의미적 완료
+        # ① 의미적 완료: 검증을 통과해야 성공으로 처리
         if response.stop_reason == "end_turn":
-            return {"status": "success", "result": response.content}
+            passed, evidence = verify(task)
+            if passed:
+                return {"status": "success", "result": response.content}
+            messages.append({"role": "user", "content": f"검증 실패: {evidence}"})
+            history.append(f"verify:{evidence}")
+        else:
+            results = [run_tool(call) for call in response.tool_calls]
+            messages.extend(tool_result(r) for r in results)
+            history.append(step_signature(response.tool_calls, results))
 
         # ④ 무진전 감지
-        if detect_no_progress(response_history, window=3):
+        if detect_no_progress(history, window=3):
             return {"status": "no_progress"}
-
-        for call in response.tool_calls:
-            result = run_tool(call)
-            messages.append(tool_result(result))
 
     # ② 반복 한도 (for loop 종료)
     return {"status": "max_iterations_exceeded"}
 ```
 
-Simon Willison은 "아무것도 없는 것보다 멈추는 것이 낫다"고 말했다. 루프가 실패를 선언하면 재시작하거나 사용자에게 도움을 요청할 수 있다. 멈추지 않는 루프는 아무것도 할 수 없다. 종료 조건은 루프의 안전 밸브이자 자원 보호막이다.
+루프가 실패를 선언하면 재시작하거나 사용자에게 도움을 요청할 수 있다. 멈추지 않는 루프는 아무것도 할 수 없다. 종료 조건은 루프의 안전 밸브이자 자원 보호막이다.

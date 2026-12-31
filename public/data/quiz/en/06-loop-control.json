@@ -154,5 +154,29 @@
     ],
     "answer": 1,
     "explanation": "Test results are evidence within the loop. They do not prove all correctness or define every product's mandatory stop behavior."
+  },
+  {
+    "id": "q14",
+    "question": "In Claude Code `/goal`, what evidence does the evaluator model use to judge completion?",
+    "options": [
+      "Files that it reads from the repository",
+      "Tests that it runs itself",
+      "What appears in the conversation",
+      "A score that the user submits"
+    ],
+    "answer": 2,
+    "explanation": "Chapter 6-6 explains that the evaluator does not run commands or read files. Write the condition so that the working model shows the test results in the conversation."
+  },
+  {
+    "id": "q15",
+    "question": "The `run_goal` function in chapter 6-6 returned `turn_limit`. What does this mean?",
+    "options": [
+      "The goal was met",
+      "The verifier is broken",
+      "The work did not pass verification within the limit, so hand it to a person",
+      "Delete the state file and restart automatically"
+    ],
+    "answer": 2,
+    "explanation": "Only `met` is success. `stalled` and `turn_limit` tell you why the loop stopped. Hand them to a person together with the last evidence."
   }
 ]

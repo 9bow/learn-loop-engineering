@@ -13,13 +13,19 @@ estimated_minutes: 28
 references:
   - title: "Anthropic — Building Effective AI Agents"
     url: "https://www.anthropic.com/research/building-effective-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Simon Willison — Designing Agentic Loops"
     url: "https://simonwillison.net/2025/Sep/30/designing-agentic-loops/"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
   - title: "Anthropic — Effective harnesses for long-running agents"
     url: "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
-    accessed: "2026-10-05"
+    accessed: "2026-12-31"
+  - title: "Claude Code Docs: How the agent loop works"
+    url: "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+    accessed: "2026-12-31"
+  - title: "Claude Docs: Task budgets"
+    url: "https://platform.claude.com/docs/en/build-with-claude/task-budgets"
+    accessed: "2026-12-31"
 ---
 
 ## Stopping the Loop Is Part of the Design
@@ -35,8 +41,8 @@ Stopping conditions fall into four types. Understanding this taxonomy from the s
 │  Type           │  Description and Examples                  │
 ├─────────────────┼────────────────────────────────────────────┤
 │  ① Semantic     │  Model declares task complete              │
-│  Completion     │  (stop_reason == "end_turn"). The correct  │
-│                │  success exit.                              │
+│  Completion     │  (stop_reason == "end_turn"). Counts as    │
+│                │  success only after verification.           │
 ├─────────────────┼────────────────────────────────────────────┤
 │  ② Iteration    │  Maximum iteration count reached.          │
 │  Limit         │  Hard safety net. E.g. max_iterations = 30  │
@@ -44,9 +50,9 @@ Stopping conditions fall into four types. Understanding this taxonomy from the s
 │  ③ Resource     │  Token count, cost (USD), or wall-clock    │
 │  Cap           │  time exceeded. E.g. max_tokens = 200_000   │
 ├─────────────────┼────────────────────────────────────────────┤
-│  ④ No-Progress  │  N consecutive outputs are identical or    │
+│  ④ No-Progress  │  N consecutive actions are identical or    │
 │  Detection     │  show no measurable progress toward goal.   │
-│                │  Implemented via output hash comparison.    │
+│                │  E.g. comparison of action hashes.          │
 └─────────────────┴────────────────────────────────────────────┘
 ```
 
@@ -54,13 +60,14 @@ Each missing condition creates a corresponding failure mode. Without ①, the lo
 
 ## Type ①: Semantic Completion (end_turn)
 
-When the model determines the task is done and returns `stop_reason == "end_turn"` (or `finish_reason == "stop"`), the loop should exit. This is the **normal successful exit path**.
+When the model decides that the task is done, it returns `stop_reason == "end_turn"` (or `finish_reason == "stop"`). The simplest loop treats this signal as the **normal exit**.
 
 ```python
 # Pseudocode for conceptual illustration; actual API may differ.
 
 while True:
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
 
     # Semantic completion: model declares "done"
     if response.stop_reason == "end_turn":
@@ -85,6 +92,7 @@ MAX_ITERATIONS = 30
 
 for iteration in range(MAX_ITERATIONS):
     response = model.generate(messages, tools=tools)
+    messages.append(assistant(response))
 
     if response.stop_reason == "end_turn":
         return {"status": "success", "result": response.content}
@@ -108,48 +116,61 @@ The right value for max_iterations depends on task complexity. A simple QA task 
 | Wall-clock time | 30 minutes | Timeout exit |
 | Output tokens per call | 10,000 tokens | Handle truncation |
 
+Before you build your own caps, look at the limits that your tools provide. They differ in how strictly they are enforced.
+
+| Limit | Enforcement |
+|---|---|
+| Claude Agent SDK `max_turns` | Counts turns with tool calls plus the final text turn. The run ends with an `error_max_turns` result |
+| Claude Agent SDK `max_budget_usd` | Compares spend after each response arrives, so the last response can push the total past the cap |
+| Claude API `max_tokens` | A hard cap on the output tokens of one request, not of the whole loop |
+| Claude API task budget (beta) | Tells the model how many tokens remain for the whole loop. It is advisory, not enforced |
+
+The SDK has no default cap on turns or spend, so set both yourself.
+
 Resource caps are especially critical for **open-ended loops** where the number of iterations cannot be predicted. A debugging agent that encounters an unfixable bug may call tools indefinitely. Without a time or cost cap, significant expense can accumulate before anyone notices.
 
 ## Type ④: No-Progress Detection
 
 This is the subtlest stopping condition. It detects when the loop is running but making no meaningful progress.
 
-The simplest implementation is **output hash comparison**. If the model outputs (or the codebase state) are identical across two consecutive iterations, the loop is spinning in place.
+The simplest implementation is **action hash comparison**. If several iterations call the same tool with the same input and get the same result, the loop is spinning in place. Do not hash the whole response: each tool call has a new ID, so identical actions would produce different hashes.
 
 ```python
 # Pseudocode for conceptual illustration; actual API may differ.
 
 import hashlib
+import json
 
-def detect_no_progress(response_history: list, window: int = 3) -> bool:
-    """
-    Return True if the N most recent responses all have the same hash.
-    """
-    if len(response_history) < window:
-        return False
+def step_signature(calls: list, results: list) -> str:
+    """Use the tool name, input, and result, but not the call ID."""
+    step = [[c.name, c.input, r] for c, r in zip(calls, results)]
+    return hashlib.sha256(json.dumps(step, sort_keys=True).encode()).hexdigest()
 
-    recent = response_history[-window:]
-    hashes = [
-        hashlib.md5(str(r).encode()).hexdigest()
-        for r in recent
-    ]
-    return len(set(hashes)) == 1   # All identical = stuck
+
+def detect_no_progress(history: list, window: int = 3) -> bool:
+    """Return True if the N most recent steps all have the same signature."""
+    return len(history) >= window and len(set(history[-window:])) == 1
 
 
 # Usage inside the loop
-response_history = []
+history = []
 
 for iteration in range(MAX_ITERATIONS):
     response = model.generate(messages, tools=tools)
-    response_history.append(response.content)
-
-    if detect_no_progress(response_history, window=3):
-        return {"status": "no_progress", "last_state": get_current_state()}
+    messages.append(assistant(response))
 
     if response.stop_reason == "end_turn":
         return {"status": "success", "result": response.content}
-    # ...
+
+    results = [run_tool(call) for call in response.tool_calls]
+    messages.extend(tool_result(r) for r in results)
+
+    history.append(step_signature(response.tool_calls, results))
+    if detect_no_progress(history, window=3):
+        return {"status": "no_progress", "last_state": get_current_state()}
 ```
+
+A polling tool can return the same result while everything is normal, so give it a separate time limit.
 
 Beyond hash comparison, more sophisticated approaches are possible: tracking whether the list of completed sub-tasks grows, whether the number of modified files increases, or whether the test pass rate improves. Domain-specific progress metrics give finer-grained stuck detection.
 
@@ -165,7 +186,7 @@ def run_safe_loop(task: str, tools: list,
                   timeout_sec: int = 1800) -> dict:
 
     messages = [{"role": "user", "content": task}]
-    response_history = []
+    history = []
     start_time = now()
     total_tokens = 0
     total_cost = 0.0
@@ -180,25 +201,28 @@ def run_safe_loop(task: str, tools: list,
             return {"status": "timeout"}
 
         response = model.generate(messages, tools=tools)
+        messages.append(assistant(response))
         total_tokens += response.usage.total_tokens
         total_cost += response.usage.cost_usd
 
-        response_history.append(response.content)
-
-        # ① Semantic completion
+        # ① Semantic completion: count it as success only after verification
         if response.stop_reason == "end_turn":
-            return {"status": "success", "result": response.content}
+            passed, evidence = verify(task)
+            if passed:
+                return {"status": "success", "result": response.content}
+            messages.append({"role": "user", "content": f"Verification failed: {evidence}"})
+            history.append(f"verify:{evidence}")
+        else:
+            results = [run_tool(call) for call in response.tool_calls]
+            messages.extend(tool_result(r) for r in results)
+            history.append(step_signature(response.tool_calls, results))
 
         # ④ No-progress detection
-        if detect_no_progress(response_history, window=3):
+        if detect_no_progress(history, window=3):
             return {"status": "no_progress"}
-
-        for call in response.tool_calls:
-            result = run_tool(call)
-            messages.append(tool_result(result))
 
     # ② Iteration limit (loop exhausted)
     return {"status": "max_iterations_exceeded"}
 ```
 
-Simon Willison put it well: "Stopping is better than nothing." When a loop declares failure, you can restart it or ask the user for help. A loop that never stops forecloses all options. Stopping conditions are both the safety valve and the resource shield of any agentic loop.
+When a loop declares failure, you can restart it or ask the user for help. A loop that never stops forecloses all options. Stopping conditions are both the safety valve and the resource shield of any agentic loop.
